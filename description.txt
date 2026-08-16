@@ -23,7 +23,7 @@ Not found any bug in testing but i can't test in every case. (be careful)
 
 You can support me with your money if you need : https://ko-fi.com/tine2548
 
-Update Log : https://github.com/TineTheUnc/MultiWorld/wiki/Update-log
-Wiki : https://github.com/TineTheUnc/MultiWorld/wiki
+Update Log : https://github.com/MultiWorld-Mod-Team/MultiWorld/Update-log
+Wiki : https://github.com/MultiWorld-Mod-Team/MultiWorld/wiki
 Discord : https://discord.gg/qVPQ86jC4X
 Source Code : https://github.com/TineTheUnc/MultiWorld
