@@ -1,8 +1,14 @@
-﻿using MultiWorld.Common.Systems;
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.Xna.Framework;
+using MultiWorld.Common.Config;
+using MultiWorld.Common.Systems;
 using MultiWorld.Common.Types;
 using System.IO;
 using System.Reflection;
 using Terraria;
+using Terraria.Chat;
+using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace MultiWorld.Common.Players
@@ -54,6 +60,20 @@ namespace MultiWorld.Common.Players
                 System.do_worldGen = false;
                 System.do_respawn = false;
                 System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
+
+                if (System.metaData.GenMode == GenMode.RandomMod)
+                {
+                    var config = ModContent.GetInstance<ClientConfig>();
+                    if (config.ShowLoadedMod)
+                    {
+                        ChatHelper.DisplayMessage(NetworkText.FromLiteral("Custom Mod Load World"), Colors.RarityNormal, byte.MaxValue);
+                        ChatHelper.DisplayMessage(NetworkText.FromLiteral("Loaded Mods:"), Colors.RarityNormal, byte.MaxValue);
+                        foreach (var mod in System.LoadedMod)
+                        {
+                            ChatHelper.DisplayMessage(NetworkText.FromLiteral($"- {mod}"), Colors.RarityNormal, byte.MaxValue);
+                        }
+                    }
+                }
             }
         }
     }

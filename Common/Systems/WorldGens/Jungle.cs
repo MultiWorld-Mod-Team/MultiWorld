@@ -156,7 +156,7 @@ namespace MultiWorld.Common.Systems.WorldGens
                 y = Utils.Clamp<int>(y, (int)Main.rockLayer, Main.maxTilesY);
             }
 
-            private unsafe void GenerateTunnelToSurface(int i, int j)
+            private void GenerateTunnelToSurface(int i, int j)
             {
                 double num = (double)GenBase._random.Next(5, 11);
                 Vector2D vector2D = default;
@@ -257,8 +257,7 @@ namespace MultiWorld.Common.Systems.WorldGens
                 }
             }
 
-            // Token: 0x060046A2 RID: 18082 RVA: 0x006348F8 File Offset: 0x00632AF8
-            private unsafe void GenerateHolesInMudWalls()
+            private void GenerateHolesInMudWalls()
             {
                 for (int i = 0; i < Main.maxTilesX / 4; i++)
                 {
@@ -273,8 +272,7 @@ namespace MultiWorld.Common.Systems.WorldGens
                 }
             }
 
-            // Token: 0x060046A3 RID: 18083 RVA: 0x006349B4 File Offset: 0x00632BB4
-            private unsafe void GenerateFinishingTouches(GenerationProgress progress, int oldX, int oldY)
+            private void GenerateFinishingTouches(GenerationProgress progress, int oldX, int oldY)
             {
                 int num = oldX;
                 int num2 = oldY;

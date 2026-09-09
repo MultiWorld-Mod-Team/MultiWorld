@@ -70,73 +70,7 @@ UI: {
 Configs: {
 	Beta: {
 		DisplayName: Beta
-
-		Headers: {
-			BiomeChance: Biome Chance Header
-			HardModeChance: Hard Mode Chance Header
-			StructureChance: Structure Chance Header
-			Action: Action Header
-		}
-
-		ForestChance: {
-			Label: Forest Chance
-			Tooltip: ""
-		}
-
-		DesertChance: {
-			Label: Desert Chance
-			Tooltip: ""
-		}
-
-		JungleChance: {
-			Label: Jungle Chance
-			Tooltip: ""
-		}
-
-		SnowChance: {
-			Label: Snow Chance
-			Tooltip: ""
-		}
-
-		OceanChance: {
-			Label: Ocean Chance
-			Tooltip: ""
-		}
-
-		EvilChance: {
-			Label: Evil Chance
-			Tooltip: ""
-		}
-
-		EvilHardModeChance: {
-			Label: Evil Hard Mode Chance
-			Tooltip: ""
-		}
-
-		HallowHardModeChance: {
-			Label: Hallow Hard Mode Chance
-			Tooltip: ""
-		}
-
-		NoneGenChance: {
-			Label: None Gen Chance
-			Tooltip: ""
-		}
-
-		DungeonChance: {
-			Label: Dungeon Chance
-			Tooltip: ""
-		}
-
-		TempleChance: {
-			Label: Temple Chance
-			Tooltip: ""
-		}
-
-		ShimmerChance: {
-			Label: Shimmer Chance
-			Tooltip: ""
-		}
+		Headers.Action: Action Header
 
 		OpenWorldSettingButton: {
 			Label: Open World Setting Button
@@ -150,6 +84,16 @@ Configs: {
 		Button: {
 			Label: Button
 			Tooltip: ""
+		}
+	}
+
+	ClientConfig: {
+		DisplayName: Client
+		Headers.Display: Display
+
+		ShowLoadedMod: {
+			Label: Show Loaded Mod
+			Tooltip: Show Loaded Mod in Custom Mod Load World
 		}
 	}
 }

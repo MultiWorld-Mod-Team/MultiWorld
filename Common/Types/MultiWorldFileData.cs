@@ -63,7 +63,7 @@ namespace MultiWorld.Common.Types
                 var data = CreateMetaData();
                 var worldFileData = new WorldFileData(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), "0.wld"), false);
                 data.optionSeed = worldFileData.SeedText;
-                data.optionwWorldName = worldFileData.Name;
+                data.optionWorldName = worldFileData.Name;
                 if (worldFileData.WorldSizeX == 4200 && worldFileData.WorldSizeY == 1200)
                 {
                     data.optionSize = WorldSizeId.Small;

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
+using MonoMod.Core.Platforms;
 using MonoMod.RuntimeDetour;
 using MultiWorld.Common.Config;
 using MultiWorld.Common.Systems.WorldGens;
@@ -23,6 +24,7 @@ using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.Social;
 using Terraria.WorldBuilding;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 namespace MultiWorld.Common.Systems
 {
     public class WorldManageSystem : ModSystem
@@ -53,7 +55,6 @@ namespace MultiWorld.Common.Systems
         private delegate void ModifyHardmodeTasks_orig(ModSystem system, List<GenPass> tasks);
         private delegate bool IsBiomeActive_orig(ModBiome biome, Player player);
         private FieldInfo modsByNameInfo;
-        private HashSet<string> RemoveList = [];
         public IDictionary<string, Mod> control_ModsByName = null;
         public bool IsLeftSide => CurrentWorldIndex < 0;
         public bool IsRightSide => CurrentWorldIndex > 0;
@@ -138,6 +139,7 @@ namespace MultiWorld.Common.Systems
                 if (key is MultiWorld) continue;
                 foreach (var system in SystemsByMod[key])
                 {
+                    Console.WriteLine(system);
                     if (HasOverride<ModSystem>(system, method))
                     {
                         ModHookList.Add(key.Name);
@@ -193,6 +195,24 @@ namespace MultiWorld.Common.Systems
                 var worldsystem = ModContent.GetInstance<WorldManageSystem>();
                 if (worldsystem.metaData.GenMode == GenMode.RandomMod)
                 {
+                    var modsByName = (IDictionary<string, Mod>)worldsystem.modsByNameInfo.GetValue(null);
+                    HashSet<string> RemoveList = [];
+                    foreach (var m in worldsystem.ModHookList)
+                    {
+                        if (!worldsystem.LoadedMod.Contains(m))
+                        {
+                            RemoveList.Add(m);
+                        }
+                    }
+                    Dictionary<string, Mod> new_modsByName = [];
+                    foreach (var m in modsByName)
+                    {
+                        if (!RemoveList.Contains(m.Key))
+                        {
+                            new_modsByName.Add(m.Key, m.Value);
+                        }
+                    }
+                    worldsystem.control_ModsByName = new_modsByName;
                     var ModName = system.Mod.Name;
                     if (worldsystem.LoadedMod.Contains(ModName))
                     {
@@ -210,6 +230,7 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+
         private void OnModifyWorldGenTasks(ModifyWorldGenTasks_orig orig, ModSystem system, List<GenPass> tasks, ref double totalWeight)
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -222,56 +243,30 @@ namespace MultiWorld.Common.Systems
                 {
                     var ModName = system.Mod.Name;
                     var worldsetting = Path.Combine(MultiWorld.WorldSetting, Main.worldName.Trim().Replace(' ', '_') + ".json");
-                    var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
                     var modsByName = (IDictionary<string, Mod>)worldsystem.modsByNameInfo.GetValue(null);
+                    HashSet<string> RemoveList = [];
                     if (File.Exists(worldsetting))
                     {
                         var text = File.ReadAllText(worldsetting);
                         var json = JsonConvert.DeserializeObject<ModSettingWorldData>(text);
-                        var HaveIn = false;
-                        if (json.Global.Contains(worldManageSystem.RandomMod))
+                        if (!json.Group.TryGetValue(worldsystem.RandomMod,out var gm))
                         {
-                            List<string> NewModList = [];
-                            foreach (var m in worldManageSystem.ModHookList) { 
-                                if (!json.Global.Contains(m))
-                                {
-                                    NewModList.Add(m);
-                                }
-                            }
-                            int index = WorldGen.genRand.Next(NewModList.Count);
-                            worldManageSystem.RandomMod = NewModList[index];
+                            gm = [];
                         }
-                        foreach (var group in json.Group.Keys)
-                        {
-                            if (json.Group[group].Contains(worldManageSystem.RandomMod) && json.Group[group].Contains(ModName))
-                            {
-                                HaveIn = true;
-                                break;
-                            }
-                        }
-                        if (json.Global.Contains(ModName) || HaveIn || ModName == worldManageSystem.RandomMod)
+                        if (json.Global.Contains(ModName) || gm.Contains(ModName) || ModName == worldsystem.RandomMod)
                         {
                             
                             foreach (var m in worldsystem.ModHookList)
                             {
-                                var hn = false;
-                                foreach (var group in json.Group.Keys)
+                                if (!(json.Global.Contains(m) || gm.Contains(m) || m == worldsystem.RandomMod))
                                 {
-                                    if (json.Group[group].Contains(worldManageSystem.RandomMod) && json.Group[group].Contains(m))
-                                    {
-                                        hn = true;
-                                        break;
-                                    }
-                                }
-                                if (!(json.Global.Contains(m) || hn || m == worldManageSystem.RandomMod))
-                                {
-                                    worldsystem.RemoveList.Add(m);
+                                    RemoveList.Add(m);
                                 }
                             }
                             Dictionary<string, Mod> new_modsByName = [];
                             foreach (var m in modsByName)
                             {
-                                if (!worldsystem.RemoveList.Contains(m.Key))
+                                if (!RemoveList.Contains(m.Key))
                                 {
                                     new_modsByName.Add(m.Key, m.Value);
                                 }
@@ -279,20 +274,18 @@ namespace MultiWorld.Common.Systems
                             worldsystem.control_ModsByName = new_modsByName;
                             worldsystem.LoadedMod.Add(ModName);
                             orig(system, tasks, ref totalWeight);
-                            worldsystem.control_ModsByName = null;
-                            worldsystem.RemoveList.Clear();
                         }
                     }
                     else
                     {
-                        if (ModName == worldManageSystem.RandomMod)
+                        if (ModName == worldsystem.RandomMod)
                         {
-                            worldsystem.RemoveList = worldsystem.ModHookList;
-                            worldsystem.RemoveList.Remove(worldManageSystem.RandomMod);
+                            RemoveList = worldsystem.ModHookList;
+                            RemoveList.Remove(worldsystem.RandomMod);
                             Dictionary<string, Mod> new_modsByName = [];
                             foreach (var m in modsByName)
                             {
-                                if (!worldsystem.RemoveList.Contains(m.Key))
+                                if (!RemoveList.Contains(m.Key))
                                 {
                                     new_modsByName.Add(m.Key, m.Value);
                                 }
@@ -300,8 +293,6 @@ namespace MultiWorld.Common.Systems
                             worldsystem.control_ModsByName = new_modsByName;
                             worldsystem.LoadedMod.Add(ModName);
                             orig(system, tasks, ref totalWeight);
-                            worldsystem.control_ModsByName = null;
-                            worldsystem.RemoveList.Clear();
                         }
                     }
                 }
@@ -331,16 +322,13 @@ namespace MultiWorld.Common.Systems
                    actualMethod.GetBaseDefinition().DeclaringType != actualMethod.DeclaringType;
         }
 
-
         public override void LoadWorldData(TagCompound tag)
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
             {
                 if (tag.ContainsKey("Biome")) OneBiome.Biome = tag.GetString("Biome");
-                if (LoadedMod.Count == 0)
-                {
-                    if (tag.ContainsKey("LoadedMod")) LoadedMod = tag.Get<HashSet<string>>("LoadedMod") ?? [];
-                }
+                if (LoadedMod.Count == 0)  if (tag.ContainsKey("LoadedMod")) LoadedMod = tag.GetList<string>("LoadedMod").ToHashSet() ?? [];
+                
                 var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
                 metaData = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
             }
@@ -353,7 +341,7 @@ namespace MultiWorld.Common.Systems
                 var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
                 var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
                 if (data.GenMode == GenMode.Special) tag["Biome"] = OneBiome.Biome;
-                else if (data.GenMode == GenMode.RandomMod) tag["LoadedMod"] = LoadedMod;
+                else if (data.GenMode == GenMode.RandomMod) tag["LoadedMod"] = LoadedMod.ToList();
                 OneBiome.Biome = string.Empty;
                 LoadedMod = [];
                 if (metaData != null) MultiWorldFileData.SaveMeta(Path.Combine(directory, "meta.world"), metaData);
@@ -868,7 +856,7 @@ namespace MultiWorld.Common.Systems
                         WorldGen.WorldGenParam_Evil = 1;
                         break;
                 }
-                Main.ActiveWorldFileData = CreateMetadata(data.optionwWorldName, nextWorld, SocialAPI.Cloud != null && SocialAPI.Cloud.EnabledByDefault, Main.GameMode);
+                Main.ActiveWorldFileData = CreateMetadata(data.optionWorldName, nextWorld, SocialAPI.Cloud != null && SocialAPI.Cloud.EnabledByDefault, Main.GameMode);
                 if (processedSeed.Length == 0)
                     Main.ActiveWorldFileData.SetSeedToRandom();
                 else

@@ -93,7 +93,7 @@ namespace MultiWorld
                         mod.MetaData.optionSize = (WorldSizeId)Enum.Parse(typeof(WorldSizeId), optionSize.ToString()); ;
                         mod.MetaData.optionDifficulty = (WorldDifficultyId)Enum.Parse(typeof(WorldDifficultyId), optionDifficulty.ToString()); ;
                         mod.MetaData.optionEvil = (WorldEvilId)Enum.Parse(typeof(WorldEvilId), optionEvil.ToString()); ;
-                        mod.MetaData.optionwWorldName = optionwWorldName;
+                        mod.MetaData.optionWorldName = optionwWorldName;
                         mod.MetaData.WorldRadius = worldManageSystem.WorldRadius;
                         worldManageSystem.WorldRadius = 0;
                         mod.MetaData.GenMode = worldManageSystem.genMode;

@@ -2,6 +2,7 @@
 using MultiWorld.Common.Systems;
 using MultiWorld.Common.Systems.WorldGens;
 using MultiWorld.Common.Types;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +11,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.UI;
@@ -34,6 +36,8 @@ namespace MultiWorld
             On_Player.RemoveSpawn += On_Player_RemoveSpawn;
             On_WorldGen.oceanDepths += On_WorldGen_oceanDepths;
             On_WorldGen.CreateNewWorld += On_WorldGen_CreateNewWorld;
+            On_WorldGen.GenerateWorld += On_WorldGen_GenerateWorld;
+            On_WorldGen.StartHardmode += On_WorldGen_StartHardmode;
             On_ModLoader.Add(new Hook(
                 typeof(ModLoader).GetMethod("GetMod", BindingFlags.Public | BindingFlags.Static),
                 On_ModLoader_GetMod
@@ -58,9 +62,30 @@ namespace MultiWorld
             On_Player.RemoveSpawn -= On_Player_RemoveSpawn;
             On_WorldGen.oceanDepths -= On_WorldGen_oceanDepths;
             On_WorldGen.CreateNewWorld -= On_WorldGen_CreateNewWorld;
+            On_WorldGen.GenerateWorld -= On_WorldGen_GenerateWorld;
+            On_WorldGen.StartHardmode -= On_WorldGen_StartHardmode;
             foreach (var hook in On_ModLoader) hook.Dispose();
             On_ModLoader.Clear();
         }
+
+        private void On_WorldGen_StartHardmode(On_WorldGen.orig_StartHardmode orig)
+        {
+            var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
+            orig();
+            if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
+            {
+                worldManageSystem.control_ModsByName = null;
+            }
+        }
+
+        private void On_WorldGen_GenerateWorld(On_WorldGen.orig_GenerateWorld orig, int seed, GenerationProgress progress)
+        {
+            var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
+            orig(seed,progress);
+            worldManageSystem.control_ModsByName = null;
+        }
+
+
 
         private Mod On_ModLoader_GetMod(ModLoader_GetMod_orig orig, string name)
         {
@@ -78,7 +103,6 @@ namespace MultiWorld
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
             if (worldManageSystem.control_ModsByName != null)
             {
-
                 return worldManageSystem.control_ModsByName.TryGetValue(name, out mod);
             }
             return orig(name, out mod);
@@ -105,8 +129,38 @@ namespace MultiWorld
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
                     if (worldManageSystem.ModHookList.Count > 0)
                     {
-                        int index = WorldGen.genRand.Next(worldManageSystem.ModHookList.Count);
-                        worldManageSystem.RandomMod = worldManageSystem.ModHookList.ElementAt(index);
+                        var worldsetting = Path.Combine(MultiWorld.WorldSetting, Main.worldName.Trim().Replace(' ', '_') + ".json");
+                        if (File.Exists(worldsetting)) {
+                            HashSet<string> Modlist = [];
+                            var text = File.ReadAllText(worldsetting);
+                            var json = JsonConvert.DeserializeObject<ModSettingWorldData>(text);
+                            foreach (var key in json.Group.Keys)
+                            {
+                                Modlist.Add(key);
+                            }
+                            foreach (var mod in worldManageSystem.ModHookList)
+                            {
+                                bool hn = false;
+                                foreach (var group in json.Group.Keys)
+                                {
+                                    if (json.Group[group].Contains(mod))
+                                    {
+                                        hn = true;
+                                        break;
+                                    }
+                                }
+                                if (!(hn || json.Global.Contains(mod)))
+                                {
+                                    Modlist.Add(mod);
+                                }
+                            }
+                            int index = WorldGen.genRand.Next(Modlist.Count);
+                            worldManageSystem.RandomMod = Modlist.ElementAt(index);
+                        } else
+                        {
+                            int index = WorldGen.genRand.Next(worldManageSystem.ModHookList.Count);
+                            worldManageSystem.RandomMod = worldManageSystem.ModHookList.ElementAt(index);
+                        }
                     }
                 }
             }

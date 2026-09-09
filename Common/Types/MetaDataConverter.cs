@@ -27,6 +27,13 @@ namespace MultiWorld.Common.Types
 
                     prop.Remove();
                 }
+
+                // old property name for optionWorldName, remove it after reading
+                if (prop.Name == "optionwWorldName")
+                {
+                    meta.optionWorldName = prop.Value.Value<string>();
+                    prop.Remove();
+                }
             }
 
             serializer.Populate(obj.CreateReader(), meta);
