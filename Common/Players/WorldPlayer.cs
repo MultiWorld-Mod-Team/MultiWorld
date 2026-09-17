@@ -16,6 +16,10 @@ namespace MultiWorld.Common.Players
     public class WorldPlayer : ModPlayer
     {
         public bool ShowrdMod = false;
+        public bool do_changWorld = false;
+        public bool do_respawn = false;
+        public bool do_recall = false;
+        public bool do_phone = false;
 
         public override void OnRespawn()
         {
@@ -47,7 +51,7 @@ namespace MultiWorld.Common.Players
                     return;
                 }
                 System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
-                System.do_respawn = true;
+                do_respawn = true;
                 System.ChangeWorld();
             }
         }
@@ -57,8 +61,8 @@ namespace MultiWorld.Common.Players
             base.OnEnterWorld();
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
             {
-                var System = ModContent.GetInstance<WorldManageSystem>();
-                System.do_chaneWorld = false;
+                WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+                player.do_changWorld = false;
             }
         }
 

@@ -39,6 +39,7 @@ namespace MultiWorld
             On_WorldGen.CreateNewWorld += On_WorldGen_CreateNewWorld;
             On_WorldGen.GenerateWorld += On_WorldGen_GenerateWorld;
             On_WorldGen.StartHardmode += On_WorldGen_StartHardmode;
+            On_WorldFile.SaveWorld += On_WorldFile_SaveWorld;   
             MonoModHooks.Add(typeof(ModLoader).GetMethod("GetMod", BindingFlags.Public | BindingFlags.Static),
                 On_ModLoader_GetMod
             );
@@ -62,6 +63,14 @@ namespace MultiWorld
             On_WorldGen.CreateNewWorld -= On_WorldGen_CreateNewWorld;
             On_WorldGen.GenerateWorld -= On_WorldGen_GenerateWorld;
             On_WorldGen.StartHardmode -= On_WorldGen_StartHardmode;
+            On_WorldFile.SaveWorld -= On_WorldFile_SaveWorld;
+        }
+
+        private void On_WorldFile_SaveWorld(On_WorldFile.orig_SaveWorld orig)
+        {
+            var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
+            worldManageSystem.MultiWorldSave();
+            orig();
         }
 
         private void On_WorldGen_StartHardmode(On_WorldGen.orig_StartHardmode orig)

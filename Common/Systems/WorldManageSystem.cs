@@ -2,6 +2,7 @@
 using MonoMod.Core.Platforms;
 using MonoMod.RuntimeDetour;
 using MultiWorld.Common.Config;
+using MultiWorld.Common.Players;
 using MultiWorld.Common.Systems.WorldGens;
 using MultiWorld.Common.Types;
 using Newtonsoft.Json;
@@ -33,10 +34,6 @@ namespace MultiWorld.Common.Systems
         public int NextWorldIndex = 0;
         public int CurrentWorldIndex = 0;
         public bool do_worldGen = false;
-        public bool do_chaneWorld = false;
-        public bool do_respawn = false;
-        public bool do_recall = false;
-        public bool do_phone = false;
         public int playerY = 0;
         public int Radius = 0;
         public bool load;
@@ -347,7 +344,11 @@ namespace MultiWorld.Common.Systems
 
         public override void PreSaveAndQuit()
         {
-            MultiWorldSave();
+            WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+            player.do_changWorld = false;
+            player.do_respawn = false;
+            player.do_recall = false;
+            player.do_phone = false;
         }
 
         public void MultiWorldSave()
@@ -765,36 +766,40 @@ namespace MultiWorld.Common.Systems
 
         public void ChangeWorld()
         {
-            do_chaneWorld = true;
-            var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
-            var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
-            var config = ModContent.GetInstance<Beta>();
-            if (genMode != GenMode.Special)
+            if (Main.netMode == NetmodeID.SinglePlayer)
             {
-                Radius = data.WorldRadius;
-                if (Radius > 0)
+                WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+                player.do_changWorld = true;
+                var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
+                var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
+                var config = ModContent.GetInstance<Beta>();
+                if (genMode != GenMode.Special)
                 {
-                    if (Math.Abs(NextWorldIndex) > Radius)
+                    Radius = data.WorldRadius;
+                    if (Radius > 0)
                     {
-                        if (NextWorldIndex > 0)
+                        if (Math.Abs(NextWorldIndex) > Radius)
                         {
-                            NextWorldIndex = -Radius;
-                        }
-                        else if (NextWorldIndex < 0)
-                        {
-                            NextWorldIndex = Radius;
+                            if (NextWorldIndex > 0)
+                            {
+                                NextWorldIndex = -Radius;
+                            }
+                            else if (NextWorldIndex < 0)
+                            {
+                                NextWorldIndex = Radius;
+                            }
                         }
                     }
                 }
+                var basePath = Main.ActiveWorldFileData.Path[..^(CurrentWorldIndex.ToString().Length + 4)];
+                var nextWorld = Path.Combine(basePath, $"{NextWorldIndex}.wld");
+                if (!File.Exists(nextWorld))
+                {
+                    do_worldGen = true;
+                }
+                MultiWorldSave();
+                WorldGen.SaveAndQuit(GenWolrd);
             }
-            var basePath = Main.ActiveWorldFileData.Path[..^(CurrentWorldIndex.ToString().Length+4)];
-            var nextWorld = Path.Combine(basePath, $"{NextWorldIndex}.wld");
-            if (!File.Exists(nextWorld))
-            {
-                do_worldGen = true;
-            }
-            MultiWorldSave();
-            WorldGen.SaveAndQuit(GenWolrd);
         }
 
         public void GenWolrd()

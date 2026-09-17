@@ -4,6 +4,7 @@ using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using MultiWorld.Common.Config;
+using MultiWorld.Common.Players;
 using MultiWorld.Common.Systems;
 using MultiWorld.Common.Systems.WorldGens;
 using MultiWorld.Common.Types;
@@ -158,6 +159,7 @@ namespace MultiWorld
                     if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                     {
                         var System = ModContent.GetInstance<WorldManageSystem>();
+                        WorldPlayer player = self.GetModPlayer<WorldPlayer>();
                         var entityId = (long)PlayerEntityIdField.GetValue(self);
                         System.NextWorldIndex = 0;
                         if (System.metaData.spawnPoint != null)
@@ -178,8 +180,8 @@ namespace MultiWorld
                         else
                         {
                             System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
-                            System.do_respawn = true;
-                            System.do_recall = true;
+                            player.do_respawn = true;
+                            player.do_recall = true;
                             System.ChangeWorld();
                         }
                     }
@@ -200,6 +202,7 @@ namespace MultiWorld
                     if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                     {
                         var System = ModContent.GetInstance<WorldManageSystem>();
+                        WorldPlayer player = self.GetModPlayer<WorldPlayer>();
                         if ("0" == Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path))
                         {
                             self.Shellphone_Spawn();
@@ -208,8 +211,8 @@ namespace MultiWorld
                         {
                             System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
                             System.NextWorldIndex = 0;
-                            System.do_respawn = true;
-                            System.do_phone = true;
+                            player.do_respawn = true;
+                            player.do_phone = true;
                             System.ChangeWorld();
                         }
                     }
@@ -287,7 +290,8 @@ namespace MultiWorld
                     if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                     {
                         var System = ModContent.GetInstance<WorldManageSystem>();
-                        if (System.do_chaneWorld && !System.do_respawn)
+                        WorldPlayer modplayer = player.GetModPlayer<WorldPlayer>();
+                        if (modplayer.do_changWorld && !modplayer.do_respawn)
                         {
                             var index = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
                             int i = (System.playerY / 100) * 100;
@@ -327,20 +331,20 @@ namespace MultiWorld
                                 player.position.Y = (float)(i * 16 - player.height);
                             }
                         }
-                        else if (System.do_recall)
+                        else if (modplayer.do_recall)
                         {
                             for (int m = 0; m < 70; m++)
                             {
                                 Dust.NewDust(player.position, player.width, player.height, DustID.MagicMirror, 0f, 0f, 150, default(Color), 1.5f);
                             }
-                            System.do_recall = false;
-                            System.do_respawn = false;
+                            modplayer.do_recall = false;
+                            modplayer.do_respawn = false;
                         }
-                        else if (System.do_phone)
+                        else if (modplayer.do_phone)
                         {
                             player.Shellphone_Spawn();
-                            System.do_phone = false;
-                            System.do_respawn = false;
+                            modplayer.do_phone = false;
+                            modplayer.do_respawn = false;
                         }
                     }
                 });
@@ -531,7 +535,8 @@ namespace MultiWorld
                 ilCursor.EmitDelegate<Action>(() =>
                 {
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
-                    if (!worldManageSystem.do_chaneWorld)
+                    WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+                    if (!player.do_changWorld)
                     {
                         Main.menuMode = 6;
                     }
@@ -541,7 +546,8 @@ namespace MultiWorld
                 ilCursor.EmitDelegate<Action>(() =>
                 {
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
-                    if (worldManageSystem.do_chaneWorld)
+                    WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+                    if (player.do_changWorld)
                     {
                         WorldGen.playWorld();
                     }
@@ -567,7 +573,8 @@ namespace MultiWorld
                 ilCursor.EmitDelegate<Action>(() =>
                 {
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
-                    if (!worldManageSystem.do_chaneWorld)
+                    WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+                    if (!player.do_changWorld)
                     {
                         Main.menuMode = 0;
                     }
