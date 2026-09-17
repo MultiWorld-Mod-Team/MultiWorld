@@ -2,11 +2,13 @@
 using Microsoft.Xna.Framework;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
+using MonoMod.RuntimeDetour;
 using MultiWorld.Common.Config;
 using MultiWorld.Common.Systems;
 using MultiWorld.Common.Systems.WorldGens;
 using MultiWorld.Common.Types;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using Terraria;
@@ -15,6 +17,7 @@ using Terraria.GameContent.UI.States;
 using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
+using Terraria.Utilities;
 
 namespace MultiWorld
 {
@@ -22,6 +25,7 @@ namespace MultiWorld
     {
         private void LoadIL()
         {
+            
             IL_WorldGen.SaveAndQuitCallBack += Il_SaveAndQuitCallBack;
             IL_WorldGen.do_worldGenCallBack += IL_do_worldGenCallBack;
             IL_UIWorldListItem.ctor += IL_UIWorldListItem_ctor;

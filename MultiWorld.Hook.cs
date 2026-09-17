@@ -14,18 +14,19 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 using Terraria.UI;
+using Terraria.Utilities;
 using Terraria.WorldBuilding;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace MultiWorld
 {
     public partial class MultiWorld : Mod
     {
-        private List<Hook> On_ModLoader = [];
         private delegate Mod ModLoader_GetMod_orig(string name);
         private delegate bool ModLoader_TryGetMod_orig(string name, out Mod mod);
         private delegate bool ModLoader_HasMod_orig(string name);
-
         private void LoadHook()
         {
             On_Main.GetWorldPathFromName += On_GetWorldPathFromName;
@@ -38,18 +39,15 @@ namespace MultiWorld
             On_WorldGen.CreateNewWorld += On_WorldGen_CreateNewWorld;
             On_WorldGen.GenerateWorld += On_WorldGen_GenerateWorld;
             On_WorldGen.StartHardmode += On_WorldGen_StartHardmode;
-            On_ModLoader.Add(new Hook(
-                typeof(ModLoader).GetMethod("GetMod", BindingFlags.Public | BindingFlags.Static),
+            MonoModHooks.Add(typeof(ModLoader).GetMethod("GetMod", BindingFlags.Public | BindingFlags.Static),
                 On_ModLoader_GetMod
-            ));
-            On_ModLoader.Add(new Hook(
-                typeof(ModLoader).GetMethod("TryGetMod", BindingFlags.Public | BindingFlags.Static),
+            );
+            MonoModHooks.Add(typeof(ModLoader).GetMethod("TryGetMod", BindingFlags.Public | BindingFlags.Static),
                 On_ModLoader_TryGetMod
-            ));
-            On_ModLoader.Add(new Hook(
-                typeof(ModLoader).GetMethod("HasMod", BindingFlags.Public | BindingFlags.Static),
+            );
+            MonoModHooks.Add(typeof(ModLoader).GetMethod("HasMod", BindingFlags.Public | BindingFlags.Static),
                 On_ModLoader_HasMod
-            ));
+            );
         }
 
         private void UnloadHook()
@@ -64,25 +62,45 @@ namespace MultiWorld
             On_WorldGen.CreateNewWorld -= On_WorldGen_CreateNewWorld;
             On_WorldGen.GenerateWorld -= On_WorldGen_GenerateWorld;
             On_WorldGen.StartHardmode -= On_WorldGen_StartHardmode;
-            foreach (var hook in On_ModLoader) hook.Dispose();
-            On_ModLoader.Clear();
         }
 
         private void On_WorldGen_StartHardmode(On_WorldGen.orig_StartHardmode orig)
         {
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
+            var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
+            var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
             orig();
-            if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
+            if (data != null)
             {
-                worldManageSystem.control_ModsByName = null;
+                if (data.GenMode == GenMode.RandomMod)
+                {
+                    if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
+                    {
+                        if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
+                        {
+                            worldManageSystem.control_ModsByName = null;
+                        }
+                    }
+                }
             }
         }
 
         private void On_WorldGen_GenerateWorld(On_WorldGen.orig_GenerateWorld orig, int seed, GenerationProgress progress)
         {
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
-            orig(seed,progress);
-            worldManageSystem.control_ModsByName = null;
+            var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
+            var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
+            orig(seed, progress);
+            if (data != null)
+            {
+                if (data.GenMode == GenMode.RandomMod)
+                {
+                    if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
+                    {
+                        worldManageSystem.control_ModsByName = null;
+                    }
+                }
+            }
         }
 
 

@@ -15,6 +15,8 @@ namespace MultiWorld.Common.Players
 {
     public class WorldPlayer : ModPlayer
     {
+        public bool ShowrdMod = false;
+
         public override void OnRespawn()
         {
             base.OnRespawn();
@@ -57,24 +59,39 @@ namespace MultiWorld.Common.Players
             {
                 var System = ModContent.GetInstance<WorldManageSystem>();
                 System.do_chaneWorld = false;
-                System.do_worldGen = false;
-                System.do_respawn = false;
-                System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
+            }
+        }
 
-                if (System.metaData.GenMode == GenMode.RandomMod)
+        public override void PostUpdate()
+        {
+            base.PostUpdate();
+            if (!ShowrdMod) {
+                if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                 {
-                    var config = ModContent.GetInstance<ClientConfig>();
-                    if (config.ShowLoadedMod)
+                    var System = ModContent.GetInstance<WorldManageSystem>();
+                    if (System.metaData != null)
                     {
-                        ChatHelper.DisplayMessage(NetworkText.FromLiteral("Custom Mod Load World"), Colors.RarityNormal, byte.MaxValue);
-                        ChatHelper.DisplayMessage(NetworkText.FromLiteral("Loaded Mods:"), Colors.RarityNormal, byte.MaxValue);
-                        foreach (var mod in System.LoadedMod)
+                        if (System.metaData.GenMode == GenMode.RandomMod)
                         {
-                            ChatHelper.DisplayMessage(NetworkText.FromLiteral($"- {mod}"), Colors.RarityNormal, byte.MaxValue);
+                            ShowrdMod = true;
+                            var config = ModContent.GetInstance<ClientConfig>();
+                            if (config.ShowLoadedMod)
+                            {
+                                ChatHelper.DisplayMessage(NetworkText.FromLiteral("Custom Mod Load World"), Colors.RarityNormal, byte.MaxValue);
+                                ChatHelper.DisplayMessage(NetworkText.FromLiteral("Loaded Mods:"), Colors.RarityNormal, byte.MaxValue);
+                                foreach (var mod in System.LoadedMod)
+                                {
+                                    ChatHelper.DisplayMessage(NetworkText.FromLiteral($"- {mod}"), Colors.RarityNormal, byte.MaxValue);
+                                }
+                            }
+                        }else
+                        {
+                            ShowrdMod = true;
                         }
                     }
                 }
             }
         }
+
     }
 }

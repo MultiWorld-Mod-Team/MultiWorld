@@ -328,14 +328,12 @@ namespace MultiWorld.Common.Systems
             {
                 if (tag.ContainsKey("Biome")) OneBiome.Biome = tag.GetString("Biome");
                 if (LoadedMod.Count == 0)  if (tag.ContainsKey("LoadedMod")) LoadedMod = tag.GetList<string>("LoadedMod").ToHashSet() ?? [];
-                
-                var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
-                metaData = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
             }
         }
 
         public override void SaveWorldData(TagCompound tag)
         {
+            Console.WriteLine(Main.ActiveWorldFileData.Path);
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
             {
                 var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
@@ -344,8 +342,6 @@ namespace MultiWorld.Common.Systems
                 else if (data.GenMode == GenMode.RandomMod) tag["LoadedMod"] = LoadedMod.ToList();
                 OneBiome.Biome = string.Empty;
                 LoadedMod = [];
-                if (metaData != null) MultiWorldFileData.SaveMeta(Path.Combine(directory, "meta.world"), metaData);
-                metaData = null;
             }
         }
 
