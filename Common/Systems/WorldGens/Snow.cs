@@ -44,6 +44,12 @@ namespace MultiWorld.Common.Systems.WorldGens
                 "Generate Ice Biome",
                 "Buried Chests"
             ];
+
+        /// <summary>
+        /// Replaces incompatible generation passes with those needed for a snow map.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to replace or preserve.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> Gens(List<GenPass> tasks, ref double totalWeight)
         {
             OneBiome.Shimmer = false;
@@ -76,8 +82,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
             return tasks;
         }
+        /// <summary>
+        /// Generation pass that places gem deposits in snow and ice terrain.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class GemsIcePass(double loadWeight) : GenPass("Gems In Ice Biome", loadWeight)
         {
+            /// <summary>
+            /// Places gem deposits within the generated snow and ice region.
+            /// </summary>
+            /// <param name="progress">The progress state updated during generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 progress.Set(1.0);
@@ -107,9 +122,17 @@ namespace MultiWorld.Common.Systems.WorldGens
                 }
             }
         }
+        /// <summary>
+        /// Generation pass that converts eligible snow-region terrain to slush or ice.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class SlushPass(double loadWeight) : GenPass("Slush", loadWeight)
         {
-
+            /// <summary>
+            /// Converts eligible tiles in the snow region to slush or ice.
+            /// </summary>
+            /// <param name="progress">The progress state updated during generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 for (int num750 = GenVars.snowTop; num750 < GenVars.snowBottom; num750++)
@@ -157,8 +180,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
 
         }
+        /// <summary>
+        /// Generation pass that creates snow and ice terrain on the map.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class IcePass(double loadWeight) : GenPass("Generate Ice Biome", loadWeight)
         {
+            /// <summary>
+            /// Generates the snow and ice terrain and records its horizontal bounds by depth.
+            /// </summary>
+            /// <param name="progress">The progress state updated during generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 progress.Message = Lang.gen[56].Value;

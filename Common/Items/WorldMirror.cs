@@ -11,11 +11,18 @@ namespace MultiWorld.Common.Items
 {
     public class WorldMirror : ModItem
     {
+        /// <summary>
+        /// Configures the item to use the vanilla Magic Mirror behavior and defaults.
+        /// </summary>
         public override void SetDefaults()
         {
             Item.CloneDefaults(ItemID.MagicMirror);
         }
 
+        /// <summary>
+        /// Switches to the neighboring map when used near either horizontal edge of a MultiWorld map.
+        /// </summary>
+        /// <param name="player">The player using the World Mirror.</param>
         public override void UseAnimation(Player player)
         {
             base.UseAnimation(player);
@@ -23,6 +30,7 @@ namespace MultiWorld.Common.Items
             {
                 WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
                 var x = (int)player.position.X / 16;
+                // Keep the player's vertical position when placing them near the matching edge of the next map.
                 worldManageSystem.playerY = (int)player.position.Y / 16;
                 var index = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
                 worldManageSystem.CurrentWorldIndex = index;
@@ -48,6 +56,9 @@ namespace MultiWorld.Common.Items
             }
         }
 
+        /// <summary>
+        /// Registers the crafting recipe for the World Mirror.
+        /// </summary>
         public override void AddRecipes()
         {
             base.AddRecipes();

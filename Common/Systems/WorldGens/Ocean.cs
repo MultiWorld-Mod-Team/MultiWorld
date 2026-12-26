@@ -52,6 +52,11 @@ namespace MultiWorld.Common.Systems.WorldGens
             "Piles"
         ];
 
+        /// <summary>
+        /// Replaces incompatible generation passes with those needed for an ocean map.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to replace or preserve.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> Gens(List<GenPass> tasks, ref double totalWeight)
         {
             OneBiome.Shimmer = false;
@@ -81,9 +86,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Generation pass that replaces exposed ocean terrain with sand.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class OceanSandPass(double loadWeight) : GenPass("Ocean Sand", loadWeight)
         {
-
+            /// <summary>
+            /// Extends sand downward from exposed terrain across the map.
+            /// </summary>
+            /// <param name="progress">The progress state updated during terrain conversion.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 progress.Message = Language.GetTextValue("WorldGeneration.OceanSand");
@@ -110,8 +123,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Generation pass that creates the MultiWorld ocean beaches.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class BeachesPass(double loadWeight) : GenPass("Beaches", loadWeight)
         {
+            /// <summary>
+            /// Generates beaches at the edges of the current map.
+            /// </summary>
+            /// <param name="progress">The progress state updated during beach generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 var TuneOceanDepthInfo = typeof(WorldGen).GetMethod("TuneOceanDepth", BindingFlags.NonPublic | BindingFlags.Static);

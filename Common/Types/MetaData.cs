@@ -588,6 +588,10 @@ namespace MultiWorld.Common.Types
         [JsonIgnore]
         private Dictionary<string, object> _extensionCache = [];
 
+        /// <summary>
+        /// Initializes collections that may be absent from older or partial metadata files.
+        /// </summary>
+        /// <param name="context">The deserialization context supplied by the serializer.</param>
         [OnDeserialized]
         internal void OnDeserialized(StreamingContext context)
         {
@@ -610,8 +614,17 @@ namespace MultiWorld.Common.Types
             _extensionCache ??= [];
         }
 
+        /// <summary>
+        /// Checks whether a shared NPC progression flag is set.
+        /// </summary>
+        /// <param name="flag">The progression flag to check.</param>
         private bool GetFlag(NPCFlags flag) => (npcFlags & flag) != 0;
 
+        /// <summary>
+        /// Sets or clears a shared NPC progression flag.
+        /// </summary>
+        /// <param name="flag">The progression flag to update.</param>
+        /// <param name="value">Whether the flag should be set.</param>
         private void SetFlag(NPCFlags flag, bool value)
         {
             if (value)
@@ -620,6 +633,11 @@ namespace MultiWorld.Common.Types
                 npcFlags &= ~flag;
         }
 
+        /// <summary>
+        /// Stores extension metadata under a key, removing it when the supplied value is null.
+        /// </summary>
+        /// <param name="key">The key identifying the extension value.</param>
+        /// <param name="value">The value to store, or null to remove the key.</param>
         public void SetExtensionData<T>(string key, T value)
         {
             if (string.IsNullOrEmpty(key))
@@ -635,6 +653,11 @@ namespace MultiWorld.Common.Types
             _extensionData[key] = value is JToken jt ? jt : JToken.FromObject(value);
             _extensionCache.Remove(key);
         }
+
+        /// <summary>
+        /// Reads and caches extension metadata for the requested type, or returns its default value.
+        /// </summary>
+        /// <param name="key">The key identifying the extension value.</param>
         public T GetExtensionData<T>(string key)
         {
             if (string.IsNullOrEmpty(key))
@@ -668,6 +691,11 @@ namespace MultiWorld.Common.Types
             return default;
         }
 
+        /// <summary>
+        /// Attempts to read extension metadata and reports whether a value was available.
+        /// </summary>
+        /// <param name="key">The key identifying the extension value.</param>
+        /// <param name="value">Receives the value when the key is present and convertible.</param>
         public bool TryGetExtensionData<T>(string key, out T value)
         {
             if (string.IsNullOrEmpty(key))
@@ -704,6 +732,10 @@ namespace MultiWorld.Common.Types
             return false;
         }
 
+        /// <summary>
+        /// Returns the raw JSON token stored for an extension key.
+        /// </summary>
+        /// <param name="key">The key whose raw JSON value is requested.</param>
         public JToken GetRawExtensionData(string key)
         {
             if (string.IsNullOrEmpty(key))
@@ -712,6 +744,9 @@ namespace MultiWorld.Common.Types
             return _extensionData.TryGetValue(key, out var token) ? token : null;
         }
 
+        /// <summary>
+        /// Returns the display label associated with this world's generation mode.
+        /// </summary>
         public string GetModeName()
         {
             return GenMode switch

@@ -49,6 +49,11 @@ namespace MultiWorld.Common.Systems.WorldGens
             "Wall Variety"
         ];
 
+        /// <summary>
+        /// Replaces incompatible world-generation passes with the desert map passes.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to replace or preserve.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> Gens(List<GenPass> tasks, ref double totalWeight)
         {
             OneBiome.Shimmer = false;
@@ -79,8 +84,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Generation pass that places the main underground desert biome.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class DesertPass(double loadWeight) : GenPass("Full Desert", loadWeight)
         {
+            /// <summary>
+            /// Places the main underground desert biome and adapts sand surfaces for remix worlds.
+            /// </summary>
+            /// <param name="progress">The progress state updated during terrain generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 progress.Message = Lang.gen[78].Value;
@@ -146,8 +160,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Generation pass that places dunes and determines pyramid sites.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class DunesPass(double loadWeight) : GenPass("Dunes", loadWeight)
         {
+            /// <summary>
+            /// Places dunes and records pyramid locations during desert map generation.
+            /// </summary>
+            /// <param name="progress">The progress state updated during terrain generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 progress.Message = Lang.gen[1].Value;
@@ -184,8 +207,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Generation pass that finishes desert terrain by adding sand.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class MoreSand(double loadWeight) : GenPass("More Sand", loadWeight)
         {
+            /// <summary>
+            /// Converts exposed underground terrain to sand to complete the desert region.
+            /// </summary>
+            /// <param name="progress">The progress state updated during terrain generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 for (int i = 0; i < Main.maxTilesX - 1; i++)

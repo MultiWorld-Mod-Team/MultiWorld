@@ -15,6 +15,14 @@ namespace MultiWorld.Common.Types
 
     public class GenModeConverter : JsonConverter<GenMode>
     {
+        /// <summary>
+        /// Parses numeric and legacy string representations of a world-generation mode.
+        /// </summary>
+        /// <param name="reader">The JSON reader positioned at the generation-mode value.</param>
+        /// <param name="objectType">The type being deserialized.</param>
+        /// <param name="existingValue">The existing value, if one is being replaced.</param>
+        /// <param name="hasExistingValue">Whether an existing value is available.</param>
+        /// <param name="serializer">The serializer performing the conversion.</param>
         public override GenMode ReadJson(
             JsonReader reader,
             Type objectType,
@@ -55,6 +63,12 @@ namespace MultiWorld.Common.Types
             };
         }
 
+        /// <summary>
+        /// Writes a world-generation mode using its enum name.
+        /// </summary>
+        /// <param name="writer">The JSON writer receiving the value.</param>
+        /// <param name="value">The generation mode to serialize.</param>
+        /// <param name="serializer">The serializer performing the conversion.</param>
         public override void WriteJson(
             JsonWriter writer,
             GenMode value,

@@ -25,6 +25,9 @@ namespace MultiWorld
 
         private static readonly FieldInfo PlayerEntityIdField = typeof(Player).GetField("entityId", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        /// <summary>
+        /// Creates the settings directory and installs the mod's Terraria hooks.
+        /// </summary>
         public override void Load()
         {
             Directory.CreateDirectory(WorldSetting);
@@ -32,12 +35,20 @@ namespace MultiWorld
             LoadIL();
         }
 
+        /// <summary>
+        /// Removes the hooks installed during mod loading.
+        /// </summary>
         public override void Unload()
         {
             UnloadHook();
             UnloadIL();
         }
 
+        /// <summary>
+        /// Sorts world entries by name while placing invalid entries after valid ones.
+        /// </summary>
+        /// <param name="data1">The first world entry to compare.</param>
+        /// <param name="data2">The second world entry to compare.</param>
         private static int WorldListSortMethod(WorldFileData data1, WorldFileData data2)
         {
             if (data1 == null && data2 == null)
@@ -51,6 +62,12 @@ namespace MultiWorld
 
             return data1.Name.CompareTo(data2.Name);
         }
+
+        /// <summary>
+        /// Adds the MultiWorld creation button to Terraria's world-creation options.
+        /// </summary>
+        /// <param name="Container">The UI container that receives the button.</param>
+        /// <param name="accumualtedHeight">The vertical offset where the button is placed.</param>
         private static void AddMultiWorldMenu(UIElement Container, float accumualtedHeight)
         {
             WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -72,6 +89,11 @@ namespace MultiWorld
             Container.Append(multiworldButton);
         }
 
+        /// <summary>
+        /// Opens the MultiWorld generation settings page from the creation menu.
+        /// </summary>
+        /// <param name="_">The mouse event that triggered the click.</param>
+        /// <param name="listeningElement">The UI element that received the click.</param>
         private static void OnLeftClickMultiWorldButton(UIMouseEvent _, UIElement listeningElement)
         {
             var uiSystem = ModContent.GetInstance<UIManageSystem>();
@@ -79,6 +101,11 @@ namespace MultiWorld
             Main.menuMode = 888;
         }
 
+        /// <summary>
+        /// Displays the localized description while the MultiWorld menu button is hovered.
+        /// </summary>
+        /// <param name="_">The mouse event that triggered the hover.</param>
+        /// <param name="listeningElement">The UI element receiving the hover.</param>
         private static void OnMouseOverMultiWorldButton(UIMouseEvent _, UIElement listeningElement)
         {
             var UIWorldCreation_descriptionTextInfo = typeof(UIWorldCreation).GetField("_descriptionText", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -86,6 +113,10 @@ namespace MultiWorld
             UIWorldCreation_descriptionText.SetText(Language.GetText("Mods.MultiWorld.UI.Description.MultiWorldButton"));
         }
 
+        /// <summary>
+        /// Updates the creation button appearance when a MultiWorld mode is selected.
+        /// </summary>
+        /// <param name="listeningElement">The MultiWorld creation button to update.</param>
         private static void MultiworldButtonOnUpdate(UIElement listeningElement)
         {
             WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -94,6 +125,11 @@ namespace MultiWorld
 
         }
 
+        /// <summary>
+        /// Restores the default world description when the pointer leaves a creation option.
+        /// </summary>
+        /// <param name="evt">The mouse event that triggered the pointer exit.</param>
+        /// <param name="listeningElement">The UI element that the pointer left.</param>
         private static void ClearOptionDescription(UIMouseEvent evt, UIElement listeningElement)
         {
             if (Main.MenuUI.CurrentState is UIWorldCreation)
@@ -103,6 +139,12 @@ namespace MultiWorld
                 UIWorldCreation_descriptionText.SetText(Language.GetText("UI.WorldDescriptionDefault"));
             }
         }
+
+        /// <summary>
+        /// Checks whether a candidate tile coordinate has enough clear space for a player spawn.
+        /// </summary>
+        /// <param name="x">The candidate tile's horizontal coordinate.</param>
+        /// <param name="y">The candidate tile's vertical coordinate.</param>
         public static bool CanSpawn(int x, int y)
         {
             if (y < 10 || y > Main.maxTilesY - 10) return false;
@@ -116,7 +158,11 @@ namespace MultiWorld
             return true;
         }
 
-
+        /// <summary>
+        /// Checks whether a tile is in bounds and contains neither an active tile nor liquid.
+        /// </summary>
+        /// <param name="x">The tile's horizontal coordinate.</param>
+        /// <param name="y">The tile's vertical coordinate.</param>
         public static bool IsAir(int x, int y)
         {
             if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)

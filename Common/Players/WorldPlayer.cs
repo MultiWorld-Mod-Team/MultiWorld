@@ -21,11 +21,15 @@ namespace MultiWorld.Common.Players
         public bool do_recall = false;
         public bool do_phone = false;
 
+        /// <summary>
+        /// Routes a respawning player to the map recorded for their spawn point.
+        /// </summary>
         public override void OnRespawn()
         {
             base.OnRespawn();
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
             {
+                // A player's spawn point can belong to a different map in the same MultiWorld save.
                 var System = ModContent.GetInstance<WorldManageSystem>();
                 var data = MultiWorldFileData.LoadMeta(Path.Combine(Path.GetDirectoryName(Main.ActiveWorldFileData.Path), "meta.world"));
                 if (data == null)
@@ -56,6 +60,9 @@ namespace MultiWorld.Common.Players
             }
         }
 
+        /// <summary>
+        /// Clears the pending world-transition flag after entering a MultiWorld map.
+        /// </summary>
         public override void OnEnterWorld()
         {
             base.OnEnterWorld();
@@ -66,6 +73,9 @@ namespace MultiWorld.Common.Players
             }
         }
 
+        /// <summary>
+        /// Displays the loaded mod list once when entering a RandomMod world, if enabled by the client.
+        /// </summary>
         public override void PostUpdate()
         {
             base.PostUpdate();

@@ -38,6 +38,11 @@ namespace MultiWorld.Common.Systems.WorldGens
             "Buried Chests",
         ];
 
+        /// <summary>
+        /// Replaces incompatible generation passes with those needed for a forest map.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to replace or preserve.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> Gens(List<GenPass> tasks, ref double totalWeight)
         {
             OneBiome.Shimmer = false;

@@ -16,6 +16,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             "Hardmode Evil"
         ];
 
+        /// <summary>
+        /// Replaces vanilla hardmode conversion passes with the evil-map conversion pass.
+        /// </summary>
+        /// <param name="tasks">The hardmode generation passes to replace or preserve.</param>
         public static List<GenPass> Gens(List<GenPass> tasks)
         {
             foreach (string item in removeList)
@@ -34,8 +38,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Generation pass that converts the map to its selected evil biome.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class EvilPass(double loadWeight) : GenPass("Hardmode Evil", loadWeight)
         {
+            /// <summary>
+            /// Converts the map to its selected evil biome, processing outward from the center-facing edge.
+            /// </summary>
+            /// <param name="progress">The progress state updated during hardmode conversion.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 var crimson = WorldGen.crimson;

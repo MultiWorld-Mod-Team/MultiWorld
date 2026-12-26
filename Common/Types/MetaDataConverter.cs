@@ -7,6 +7,14 @@ namespace MultiWorld.Common.Types
 {
     public class MetaDataConverter : JsonConverter<MetaData>
     {
+        /// <summary>
+        /// Reads metadata while converting legacy NPC flags and world-name fields to the current format.
+        /// </summary>
+        /// <param name="reader">The JSON reader positioned at the metadata object.</param>
+        /// <param name="objectType">The metadata type being deserialized.</param>
+        /// <param name="existingValue">The existing metadata instance, if one is being replaced.</param>
+        /// <param name="hasExistingValue">Whether an existing metadata instance is available.</param>
+        /// <param name="serializer">The serializer used to populate the metadata.</param>
         public override MetaData ReadJson(JsonReader reader, Type objectType, MetaData existingValue, bool hasExistingValue, JsonSerializer serializer)
         {
             JObject obj = JObject.Load(reader);
@@ -41,6 +49,12 @@ namespace MultiWorld.Common.Types
             return meta;
         }
 
+        /// <summary>
+        /// Serializes metadata using the caller's settings without recursively invoking this converter.
+        /// </summary>
+        /// <param name="writer">The JSON writer receiving the metadata.</param>
+        /// <param name="value">The metadata instance to serialize.</param>
+        /// <param name="serializer">The serializer settings to preserve.</param>
         public override void WriteJson(JsonWriter writer, MetaData value, JsonSerializer serializer)
         {
             if (value == null)

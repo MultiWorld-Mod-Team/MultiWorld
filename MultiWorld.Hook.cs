@@ -24,11 +24,32 @@ namespace MultiWorld
 {
     public partial class MultiWorld : Mod
     {
+        /// <summary>
+        /// Delegate for ModLoader.GetMod(string name) method. This delegate is used to hook into the method and provide custom behavior when retrieving a mod by its name.
+        /// </summary>
+        /// <param name="name">The name of the mod to retrieve.</param>
+        /// <returns>The mod instance if found; otherwise, null.</returns>
         private delegate Mod ModLoader_GetMod_orig(string name);
+        /// <summary>
+        /// Delegate for ModLoader.TryGetMod(string name, out Mod mod) method. This delegate is used to hook into the method and provide custom behavior when trying to retrieve a mod by its name.
+        /// </summary>
+        /// <param name="name">The name of the mod to retrieve.</param>
+        /// <param name="mod">The mod instance if found; otherwise, null.</param>
+        /// <returns>True if the mod is found; otherwise, false.</returns>
         private delegate bool ModLoader_TryGetMod_orig(string name, out Mod mod);
+        /// <summary>
+        /// Delegate for ModLoader.HasMod(string name) method. This delegate is used to hook into the method and provide custom behavior when checking if a mod exists.
+        /// </summary>
+        /// <param name="name">The name of the mod to check.</param>
+        /// <returns>True if the mod exists; otherwise, false.</returns>
         private delegate bool ModLoader_HasMod_orig(string name);
+
+        /// <summary>
+        /// Loads the hooks for various Terraria methods and events.
+        /// </summary>
         private void LoadHook()
         {
+            // TmodLoader hooks.
             On_Main.GetWorldPathFromName += On_GetWorldPathFromName;
             On_Main.LoadWorlds += On_LoadWorlds;
             On_UIWorldListItem.DeleteButtonClick += On_DeleteButtonClick;
@@ -39,7 +60,8 @@ namespace MultiWorld
             On_WorldGen.CreateNewWorld += On_WorldGen_CreateNewWorld;
             On_WorldGen.GenerateWorld += On_WorldGen_GenerateWorld;
             On_WorldGen.StartHardmode += On_WorldGen_StartHardmode;
-            On_WorldFile.SaveWorld += On_WorldFile_SaveWorld;   
+            On_WorldFile.SaveWorld += On_WorldFile_SaveWorld;
+            // Custom hooks.
             MonoModHooks.Add(typeof(ModLoader).GetMethod("GetMod", BindingFlags.Public | BindingFlags.Static),
                 On_ModLoader_GetMod
             );
@@ -51,6 +73,9 @@ namespace MultiWorld
             );
         }
 
+        /// <summary>
+        /// Unloads the hooks for various Terraria methods and events.
+        /// </summary>
         private void UnloadHook()
         {
             On_Main.GetWorldPathFromName -= On_GetWorldPathFromName;
@@ -66,23 +91,37 @@ namespace MultiWorld
             On_WorldFile.SaveWorld -= On_WorldFile_SaveWorld;
         }
 
+        /// <summary>
+        /// Hook for the WorldFile.SaveWorld method.
+        /// </summary>
+        /// <param name="orig">Original method to call.</param>
         private void On_WorldFile_SaveWorld(On_WorldFile.orig_SaveWorld orig)
         {
+            // Save the multi-world data when saving the world.
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
             worldManageSystem.MultiWorldSave();
             orig();
         }
 
+        /// <summary>
+        /// Hook for the WorldGen.StartHardmode method.
+        /// </summary>
+        /// <param name="orig">Original method to call.</param>
         private void On_WorldGen_StartHardmode(On_WorldGen.orig_StartHardmode orig)
         {
+            // Get instance of worldManageSystem and load the meta data for the current world.
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
             var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
             var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
+            // Call the original StartHardmode method to work before the multi-world logic.
             orig();
+            // If data is not null.
             if (data != null)
             {
+                // If the world generation mode is RandomMod.
                 if (data.GenMode == GenMode.RandomMod)
                 {
+                    // If the game is not in multiplayer client mode and hard mode is not active.
                     if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
                     {
                         if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
@@ -94,18 +133,30 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// Hook for the WorldGen.GenerateWorld method.
+        /// </summary>
+        /// <param name="orig">Original method to call.</param>
+        /// <param name="seed">Seed for the world generation.</param>
+        /// <param name="progress">World generation progress.</param>
         private void On_WorldGen_GenerateWorld(On_WorldGen.orig_GenerateWorld orig, int seed, GenerationProgress progress)
         {
+            // Get instance of worldManageSystem and load the meta data for the current world.
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
             var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
             var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
+            // Call the original GenerateWorld method to work before the multi-world logic.
             orig(seed, progress);
+            // If data is not null and world generation mode is RandomMod.
             if (data != null)
             {
+                // If the world generation mode is RandomMod.
                 if (data.GenMode == GenMode.RandomMod)
                 {
+                    // If the game is not in multiplayer client mode and hard mode is not active.
                     if (Main.netMode != NetmodeID.MultiplayerClient && !Main.hardMode)
                     {
+                        // Set the control_ModsByName to null to reset the mod control for the world.
                         worldManageSystem.control_ModsByName = null;
                     }
                 }
@@ -113,18 +164,31 @@ namespace MultiWorld
         }
 
 
-
+        /// <summary>
+        /// Hook for the ModLoader.GetMod method. This method is called when a mod is requested by its name.
+        /// </summary>
+        /// <param name="orig">The original mod lookup to call when no allow-list is active.</param>
+        /// <param name="name">The name of the mod to look up.</param>
+        /// <returns>The requested mod.</returns>
         private Mod On_ModLoader_GetMod(ModLoader_GetMod_orig orig, string name)
         {
+            // Get the instance of the WorldManageSystem.
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
+            // If the control_ModsByName dictionary is not null
             if (worldManageSystem.control_ModsByName != null)
             {
-
                 return worldManageSystem.control_ModsByName[name];
             }
+            // Call the original GetMod method if the mod is not found in the control_ModsByName dictionary.
             return orig(name);
         }
 
+        /// <summary>
+        /// Checks the active RandomMod allow-list before delegating a mod lookup to tModLoader.
+        /// </summary>
+        /// <param name="orig">The original mod lookup to call when no allow-list is active.</param>
+        /// <param name="name">The name of the mod to look up.</param>
+        /// <param name="mod">Receives the matching mod when found.</param>
         private bool On_ModLoader_TryGetMod(ModLoader_TryGetMod_orig orig, string name, out Mod mod)
         {
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -135,6 +199,11 @@ namespace MultiWorld
             return orig(name, out mod);
         }
 
+        /// <summary>
+        /// Checks mod availability against the active RandomMod allow-list when one is in effect.
+        /// </summary>
+        /// <param name="orig">The original availability check to call when no allow-list is active.</param>
+        /// <param name="name">The name of the mod to check.</param>
         private bool On_ModLoader_HasMod(ModLoader_HasMod_orig orig, string name)
         {
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -145,6 +214,11 @@ namespace MultiWorld
             return orig(name);
         }
 
+        /// <summary>
+        /// Selects the mod-generation group for a new RandomMod map before world generation starts.
+        /// </summary>
+        /// <param name="orig">The original world-creation method to invoke.</param>
+        /// <param name="progress">The current world-generation progress, if provided.</param>
         private Task On_WorldGen_CreateNewWorld(On_WorldGen.orig_CreateNewWorld orig, GenerationProgress progress = null)
         {
             var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
@@ -194,6 +268,12 @@ namespace MultiWorld
             return orig(progress);
         }
 
+        /// <summary>
+        /// Restricts ocean-depth checks to the ocean surface when generating an ocean map.
+        /// </summary>
+        /// <param name="orig">The original ocean-depth check.</param>
+        /// <param name="x">The tile's horizontal coordinate.</param>
+        /// <param name="y">The tile's vertical coordinate.</param>
         private bool On_WorldGen_oceanDepths(On_WorldGen.orig_oceanDepths orig, int x, int y)
         {
             var orig_data = orig(x, y);
@@ -211,6 +291,11 @@ namespace MultiWorld
             return orig_data;
         }
 
+        /// <summary>
+        /// Removes the player's shared spawn-map entry after Terraria removes their spawn point.
+        /// </summary>
+        /// <param name="orig">The original spawn-removal method.</param>
+        /// <param name="self">The player whose spawn point was removed.</param>
         private void On_Player_RemoveSpawn(On_Player.orig_RemoveSpawn orig, Player self)
         {
             orig(self);
@@ -222,6 +307,13 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// Records which map contains the player's newly selected spawn point.
+        /// </summary>
+        /// <param name="orig">The original spawn-change method.</param>
+        /// <param name="self">The player whose spawn point changed.</param>
+        /// <param name="x">The new spawn's horizontal coordinate.</param>
+        /// <param name="y">The new spawn's vertical coordinate.</param>
         private void On_Player_ChangeSpawn(On_Player.orig_ChangeSpawn orig, Player self, int x, int y)
         {
             orig(self, x, y);
@@ -234,6 +326,12 @@ namespace MultiWorld
 
         }
 
+        /// <summary>
+        /// Renames the containing directory after a MultiWorld save is renamed in the world list.
+        /// </summary>
+        /// <param name="orig">The original world-rename callback.</param>
+        /// <param name="self">The world file data being renamed.</param>
+        /// <param name="newName">The new world name.</param>
         private void On_OnWorldRenameSuccess(On_WorldFileData.orig_OnWorldRenameSuccess orig, WorldFileData self, string newName)
         {
             orig(self, newName);
@@ -244,6 +342,13 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// Removes the entire map directory for a MultiWorld save from the world list.
+        /// </summary>
+        /// <param name="orig">The original world-deletion callback.</param>
+        /// <param name="self">The world-list item being deleted.</param>
+        /// <param name="evt">The mouse event that triggered deletion.</param>
+        /// <param name="listeningElement">The UI element receiving the event.</param>
         private void On_DeleteButtonClick(On_UIWorldListItem.orig_DeleteButtonClick orig, UIWorldListItem self, UIMouseEvent evt, UIElement listeningElement)
         {
             if (MultiWorldFileData.IsMultiWorld(self.Data.Path))
@@ -257,6 +362,12 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// Redirects MultiWorld creation paths to the center map inside the save directory.
+        /// </summary>
+        /// <param name="orig">The original path resolver.</param>
+        /// <param name="worldName">The name of the world whose path is requested.</param>
+        /// <param name="cloudSave">Whether the world is stored in cloud storage.</param>
         private string On_GetWorldPathFromName(On_Main.orig_GetWorldPathFromName orig, string worldName, bool cloudSave)
         {
             var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -267,6 +378,10 @@ namespace MultiWorld
             return orig(worldName, cloudSave);
         }
 
+        /// <summary>
+        /// Adds MultiWorld save directories to Terraria's world list after loading standard worlds.
+        /// </summary>
+        /// <param name="orig">The original world-list loading method.</param>
         private void On_LoadWorlds(On_Main.orig_LoadWorlds orig)
         {
             orig();
