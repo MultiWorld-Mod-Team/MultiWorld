@@ -44,6 +44,11 @@ namespace MultiWorld.Common.Systems.WorldGens
                 "Wood Tree Walls",
         ];
 
+        /// <summary>
+        /// Replaces incompatible generation passes with the evil-biome conversion pass.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to replace or preserve.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> Gens(List<GenPass> tasks, ref double totalWeight)
         {
             OneBiome.Biome = "Evil";
@@ -68,9 +73,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Generation pass that creates evil-biome terrain for the current map.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class CorruptionPass(double loadWeight) : GenPass("Corruption", loadWeight)
         {
-
+            /// <summary>
+            /// Generates the evil biome terrain, using crimson conversion when selected by world settings.
+            /// </summary>
+            /// <param name="progress">The progress state updated during terrain generation.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 bool flag49 = WorldGen.crimson;

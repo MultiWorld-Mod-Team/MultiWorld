@@ -11,6 +11,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             "Hardmode Walls",
         ];
 
+        /// <summary>
+        /// Disables evil and hallow conversion passes for maps that should not receive a hardmode biome.
+        /// </summary>
+        /// <param name="tasks">The hardmode generation passes to filter.</param>
         public static List<GenPass> Gens(List<GenPass> tasks)
         {
             foreach (string item in removeList)

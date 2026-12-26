@@ -24,6 +24,9 @@ namespace MultiWorld
 {
     public partial class MultiWorld
     {
+        /// <summary>
+        /// Loads IL hooks for various methods in the game to modify their behavior for the MultiWorld mod.
+        /// </summary>
         private void LoadIL()
         {
             
@@ -41,6 +44,9 @@ namespace MultiWorld
             IL_UIWorldCreation.FinishCreatingWorld += IL_FinishCreatingWorld;
         }
 
+        /// <summary>
+        /// Unloads IL hooks installed during mod loading.
+        /// </summary>
         private void UnloadIL()
         {
             IL_WorldGen.SaveAndQuitCallBack -= Il_SaveAndQuitCallBack;
@@ -58,23 +64,45 @@ namespace MultiWorld
 
         }
 
+        /// <summary>
+        /// Debugs the IL code at the current cursor position, logging the method name, opcode, and operand for inspection.
+        /// </summary>
+        /// <param name="ilCursor"> The IL cursor pointing to the code to debug. </param>
         private void DebugIL(ILCursor ilCursor)
         {
             Logger.Debug("-- DebugIL --");
             Logger.Debug(ilCursor.Body.Method.Name);
+            if (ilCursor.Index < 0 || ilCursor.Index >= ilCursor.Body.Instructions.Count)
+            {
+                Logger.Debug("ILCursor index is out of range.");
+                return;
+            }
+            if (ilCursor.Body.Instructions[ilCursor.Index].Operand == null)
+            {
+                Logger.Debug(ilCursor.Body.Instructions[ilCursor.Index].OpCode.Code.ToString());
+                return;
+            }
             Logger.Debug(ilCursor.Body.Instructions[ilCursor.Index].OpCode.Code.ToString() + " " + ilCursor.Body.Instructions[ilCursor.Index].Operand.ToString());
         }
 
+        /// <summary>
+        /// IL hook for the FinishCreatingWorld method in the UIWorldCreation class. 
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_FinishCreatingWorld(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchLdnull());
+                // Emit code to save world generation settings to metadata file.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitDelegate<Action<UIWorldCreation>>((self) =>
                 {
                     var config = ModContent.GetInstance<Beta>();
+                    // Read world generation settings from the UIWorldCreation instance and save to metadata file.
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
                     var mod = ModContent.GetInstance<MultiWorld>();
                     OneBiome.Biome = string.Empty;
@@ -126,13 +154,20 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the SpreadGrass method in the WorldGen class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_WorldGen_SpreadGrass(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchVolatile());
                 ilCursor.Index += 2;
+                // Emit code to check if the current world is a MultiWorld world and prevent grass spreading if it is.
                 ilCursor.EmitDelegate<Func<bool>>(() =>
                 {
                     return !MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path);
@@ -146,22 +181,33 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the ItemCheck_Inner method in the Player class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_Player_ItemCheck_Inner(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchCall(typeof(Player).GetMethod("Spawn", BindingFlags.Instance | BindingFlags.Public)));
                 ilCursor.Index--;
+                // Remove the original Spawn call and replace it with custom logic for MultiWorld worlds.
                 ilCursor.RemoveRange(28);
+                // Emit code to handle spawning and world changes in MultiWorld worlds.
                 ilCursor.EmitDelegate<Action<Player>>((self) =>
                 {
+                    // Work only if the current world is a MultiWorld world.
                     if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                     {
                         var System = ModContent.GetInstance<WorldManageSystem>();
                         WorldPlayer player = self.GetModPlayer<WorldPlayer>();
+                        // Get the entity ID of the player using reflection to access the private field "PlayerEntityId".
                         var entityId = (long)PlayerEntityIdField.GetValue(self);
                         System.NextWorldIndex = 0;
+                        // Get the spawn point for the player from the metadata if it exists and set to NextWorldIndex for respawn process.
                         if (System.metaData.spawnPoint != null)
                         {
                             if (System.metaData.spawnPoint.TryGetValue(entityId, out int value))
@@ -169,6 +215,7 @@ namespace MultiWorld
                                 System.NextWorldIndex = value;
                             }
                         }
+                        // If the player have a spawn point in the same world, Then teleport the player to that spawn point like normal magic mirror.
                         if (System.NextWorldIndex.ToString() == Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path))
                         {
                             self.Spawn(PlayerSpawnContext.RecallFromItem);
@@ -177,6 +224,7 @@ namespace MultiWorld
                                 Dust.NewDust(self.position, self.width, self.height, DustID.MagicMirror, 0f, 0f, 150, default(Color), 1.5f);
                             }
                         }
+                        // If the player doesn't have a spawn point in the same world, Then change the world to the spawn point world.
                         else
                         {
                             System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
@@ -185,6 +233,7 @@ namespace MultiWorld
                             System.ChangeWorld();
                         }
                     }
+                    // Teleport the player like normal if the current world is not a MultiWorld world.
                     else
                     {
                         self.Spawn(PlayerSpawnContext.RecallFromItem);
@@ -195,18 +244,23 @@ namespace MultiWorld
                     }
 
                 });
+                // Navigate to the next call to Shellphone_Spawn and remove it, replacing it with custom logic for MultiWorld worlds.
                 ilCursor.GotoNext(i => i.MatchCall(typeof(Player).GetMethod("Shellphone_Spawn", BindingFlags.Instance | BindingFlags.Public)));
                 ilCursor.Remove();
+                // Emit code to handle Shellphone_Spawn behavior in MultiWorld worlds.
                 ilCursor.EmitDelegate<Action<Player>>((self) =>
                 {
+                    // Work only if the current world is a MultiWorld world.
                     if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                     {
                         var System = ModContent.GetInstance<WorldManageSystem>();
                         WorldPlayer player = self.GetModPlayer<WorldPlayer>();
+                        // If the current world is the first world in the MultiWorld, Then spawn the shellphone like normal.
                         if ("0" == Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path))
                         {
                             self.Shellphone_Spawn();
                         }
+                        // If the current world is not the first world in the MultiWorld, Then change the world to the first world and spawn the shellphone.
                         else
                         {
                             System.CurrentWorldIndex = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
@@ -216,6 +270,7 @@ namespace MultiWorld
                             System.ChangeWorld();
                         }
                     }
+                    // Use normal method if the current world is not a MultiWorld world.
                     else
                     {
                         self.Shellphone_Spawn();
@@ -230,11 +285,16 @@ namespace MultiWorld
         }
 
 
-
+        /// <summary>
+        /// IL hook for the MakeBackAndCreatebuttons method in the UIWorldCreation class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_UIWorldCreation_MakeBackAndCreatebuttons(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchLdcR4(-45));
                 ilCursor.Remove();
@@ -250,16 +310,24 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the MakeInfoMenu method in the UIWorldCreation class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_UIWorldCreation_MakeInfoMenu(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchLdstr("desc"));
                 ilCursor.Index -= 3;
+                // Emit code to add the MultiWorld menu to the info menu in the world creation UI for the MultiWorld mod.
                 ilCursor.EmitLdloc0();
                 ilCursor.EmitLdloc1();
                 ilCursor.EmitCall(typeof(MultiWorld).GetMethod(nameof(AddMultiWorldMenu), BindingFlags.Static | BindingFlags.NonPublic));
+                // Add a horizontal separator to the info menu in the world creation UI for the MultiWorld mod.
                 ilCursor.EmitLdloc1();
                 ilCursor.EmitLdcR4(54);
                 ilCursor.EmitAdd();
@@ -275,24 +343,34 @@ namespace MultiWorld
             }
         }
 
-
+        /// <summary>
+        /// IL hook for the Spawn method in the Player class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_Player_Spawn(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchStloc1());
                 ilCursor.GotoNext(i => i.MatchStfld(typeof(Entity).GetField("wet", BindingFlags.Public | BindingFlags.Instance)));
                 ilCursor.Index++;
+                // Emit code to handle player spawn behavior in MultiWorld worlds.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitDelegate<Action<Player>>((player) =>
                 {
+                    // Work only if the current world is a MultiWorld world.
                     if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
                     {
+                        // Get the WorldManageSystem instance and the WorldPlayer instance for the player.
                         var System = ModContent.GetInstance<WorldManageSystem>();
                         WorldPlayer modplayer = player.GetModPlayer<WorldPlayer>();
+                        // Handle world change and teleportation logic based on the player's state and the current world.
                         if (modplayer.do_changWorld && !modplayer.do_respawn)
                         {
+                            // Get the current world index and calculate the player's Y position for spawning.
                             var index = int.Parse(Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path));
                             int i = (System.playerY / 100) * 100;
                             if (i <= 0)
@@ -303,8 +381,10 @@ namespace MultiWorld
                             {
                                 i = Main.maxTilesX - 10;
                             }
+                            // Check Radius and NextWorldIndex to determine the player's spawn position based on the world change direction.
                             if (Math.Abs(System.NextWorldIndex) == Math.Abs(System.Radius) && System.Radius > 0 && System.CurrentWorldIndex != 0)
                             {
+                                // Set the spawn position based on the NextWorldIndex.
                                 if (System.NextWorldIndex < 0)
                                 {
                                     player.position.X = (float)(50 * 16 + 8 - player.width / 2);
@@ -318,19 +398,24 @@ namespace MultiWorld
                                     player.position.Y = (float)(i * 16 - player.height);
                                 }
                             }
+                            // If next world is to the left.
                             else if (System.CurrentWorldIndex > System.NextWorldIndex)
                             {
+                                // Set the spawn position for left side world.
                                 player.position.X = (float)((Main.maxTilesX - 50) * 16 + 8 - player.width / 2);
                                 while (!CanSpawn(Main.maxTilesX - 50, i)) { i++; }
                                 player.position.Y = (float)(i * 16 - player.height);
                             }
+                            // If next world is to the right.
                             else if (System.CurrentWorldIndex < System.NextWorldIndex)
                             {
+                                // Set the spawn position for right side world.
                                 player.position.X = (float)(50 * 16 + 8 - player.width / 2);
                                 while (!CanSpawn(50, i)) { i++; }
                                 player.position.Y = (float)(i * 16 - player.height);
                             }
                         }
+                        // Handle player recall logic in the case of a world change.
                         else if (modplayer.do_recall)
                         {
                             for (int m = 0; m < 70; m++)
@@ -340,6 +425,7 @@ namespace MultiWorld
                             modplayer.do_recall = false;
                             modplayer.do_respawn = false;
                         }
+                        // Handle player phone logic in the case of a world change.
                         else if (modplayer.do_phone)
                         {
                             player.Shellphone_Spawn();
@@ -357,21 +443,29 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the SetColorsToNotHovered method in the UIWorldListItem class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_SetColorsToNotHovered(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 var label1 = il.DefineLabel();
                 var label2 = il.DefineLabel();
                 ilCursor.GotoNext(i => i.MatchLdarg0());
                 ilCursor.GotoNext(i => i.MatchLdarg0());
                 ilCursor.GotoNext(i => i.MatchLdarg0());
+                // Emit code to check if the world is a MultiWorld world.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdfld(typeof(AWorldListItem).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic));
                 ilCursor.EmitCallvirt(typeof(FileData).GetMethod("get_Path", BindingFlags.Instance | BindingFlags.Public));
                 ilCursor.EmitCall(typeof(MultiWorldFileData).GetMethod("IsMultiWorld", BindingFlags.Public | BindingFlags.Static));
                 ilCursor.Emit(OpCodes.Brfalse, label1);
+                // Emit code to set the background and border colors for MultiWorld worlds.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdcI4(63);
                 ilCursor.EmitLdcI4(151);
@@ -387,11 +481,13 @@ namespace MultiWorld
                 ilCursor.GotoNext(i => i.MatchLdarg0());
                 ilCursor.MarkLabel(label1);
                 ilCursor.GotoNext(i => i.MatchRet());
+                // Emit code to check if the world is a MultiWorld world.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdfld(typeof(AWorldListItem).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic));
                 ilCursor.EmitCallvirt(typeof(FileData).GetMethod("get_Path", BindingFlags.Instance | BindingFlags.Public));
                 ilCursor.EmitCall(typeof(MultiWorldFileData).GetMethod("IsMultiWorld", BindingFlags.Public | BindingFlags.Static));
                 ilCursor.Emit(OpCodes.Brfalse, label2);
+                // Emit code to set the background color for MultiWorld worlds when not hovered over.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdcI4(63);
                 ilCursor.EmitLdcI4(151);
@@ -416,20 +512,28 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the SetColorsToHovered method in the UIWorldListItem class.
+        /// </summary>
+        /// <param name="il">The IL context being modified.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_SetColorsToHovered(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 var label1 = il.DefineLabel();
                 ilCursor.GotoNext(i => i.MatchLdarg0());
                 ilCursor.GotoNext(i => i.MatchLdarg0());
                 ilCursor.GotoNext(i => i.MatchLdarg0());
+                // Emit code to check if the world is a MultiWorld world.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdfld(typeof(AWorldListItem).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic));
                 ilCursor.EmitCallvirt(typeof(FileData).GetMethod("get_Path", BindingFlags.Instance | BindingFlags.Public));
                 ilCursor.EmitCall(typeof(MultiWorldFileData).GetMethod("IsMultiWorld", BindingFlags.Public | BindingFlags.Static));
                 ilCursor.Emit(OpCodes.Brfalse, label1);
+                // Emit code to set the background and border colors for MultiWorld worlds when hovered over.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdcI4(72);
                 ilCursor.EmitLdcI4(171);
@@ -452,19 +556,27 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the DrawSelf method in the UIWorldListItem class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_UIWorldListItem_DrawSelf(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 var label1 = il.DefineLabel();
                 ilCursor.GotoNext(i => i.MatchStloc(4));
                 ilCursor.Index++;
+                // Emit code to check if the world is a MultiWorld world.
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdfld(typeof(AWorldListItem).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic));
                 ilCursor.EmitCallvirt(typeof(FileData).GetMethod("get_Path", BindingFlags.Instance | BindingFlags.Public));
                 ilCursor.EmitCall(typeof(MultiWorldFileData).GetMethod("IsMultiWorld", BindingFlags.Public | BindingFlags.Static));
                 ilCursor.Emit(OpCodes.Brfalse, label1);
+                // Emit code to append additional information to the world list item for MultiWorld worlds.
                 ilCursor.EmitLdloc(4);
                 ilCursor.EmitLdarg0();
                 ilCursor.EmitLdfld(typeof(AWorldListItem).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic));
@@ -498,15 +610,22 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the constructor of the UIWorldListItem class.
+        /// </summary>
+        /// <param name="il"></param>
+        /// <exception cref="ILPatchFailureException"></exception>
         private void IL_UIWorldListItem_ctor(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 var label1 = il.DefineLabel();
                 ilCursor.GotoNext(i => i.MatchLdcR4(24));
                 ilCursor.GotoNext(i => i.MatchLdcR4(24));
                 ilCursor.Index += 3;
+                // Emit code to check if the world is a MultiWorld world and skip original code.
                 ilCursor.EmitLdarg1();
                 ilCursor.EmitCallvirt(typeof(FileData).GetMethod("get_Path", BindingFlags.Instance | BindingFlags.Public));
                 ilCursor.EmitCall(typeof(MultiWorldFileData).GetMethod("IsMultiWorld", BindingFlags.Public | BindingFlags.Static));
@@ -522,14 +641,21 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the worldGenCallBack method in the WorldGen class.
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void IL_do_worldGenCallBack(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchLdcI4(888));
                 ilCursor.Index++;
                 ilCursor.Index++;
+                // Remove the original code and replace it with custom logic for MultiWorld worlds.
                 ilCursor.Remove();
                 ilCursor.Remove();
                 ilCursor.EmitDelegate<Action>(() =>
@@ -541,8 +667,10 @@ namespace MultiWorld
                         Main.menuMode = 6;
                     }
                 });
+                // Navigate to the next return statement and move back one position.
                 ilCursor.GotoNext(i => i.MatchRet());
                 ilCursor.Index--;
+                // Emit code to handle world changes and menu transitions in MultiWorld worlds.
                 ilCursor.EmitDelegate<Action>(() =>
                 {
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -560,24 +688,34 @@ namespace MultiWorld
             }
         }
 
+        /// <summary>
+        /// IL hook for the SaveAndQuitCallBack method in the Main class. 
+        /// </summary>
+        /// <param name="il">The IL context.</param>
+        /// <exception cref="ILPatchFailureException">Thrown when the IL patch fails.</exception>
         private void Il_SaveAndQuitCallBack(ILContext il)
         {
             try
             {
+                // Create an ILCursor and navigate to target code.
                 var ilCursor = new ILCursor(il);
                 ilCursor.GotoNext(i => i.MatchLdarg0());
                 ilCursor.Index--;
                 ilCursor.Index--;
+                // Remove the original code.
                 ilCursor.Remove();
                 ilCursor.Remove();
+                // Emit code to handle world changes and menu transitions in MultiWorld worlds.
                 ilCursor.EmitDelegate<Action>(() =>
                 {
                     var worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
                     WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
+                    // If the player is not changing worlds, set the menu mode to 0 (main menu).
                     if (!player.do_changWorld)
                     {
                         Main.menuMode = 0;
                     }
+                    // If the player is changing worlds, reset the metadata and loaded mods in the WorldManageSystem.
                     else
                     {
                         worldManageSystem.metaData = null;

@@ -21,6 +21,10 @@ namespace MultiWorld.Common.UI.States
         UITextPanel<string> waitUpdate;
         UIList specialPanel;
         UIScrollbar scrollbar;
+
+        /// <summary>
+        /// Builds the world-generation settings page and its mode-specific controls.
+        /// </summary>
         public override void OnInitialize()
         {
             WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -116,6 +120,10 @@ namespace MultiWorld.Common.UI.States
             Addchildren(panel);
         }
 
+        /// <summary>
+        /// Creates a slider callback that updates the selected biome's generation weight.
+        /// </summary>
+        /// <param name="biome">The biome whose generation weight is updated.</param>
         private static Action<int> SetBiomeChance(string biome)
         {
             return (x) =>
@@ -125,6 +133,10 @@ namespace MultiWorld.Common.UI.States
             };
         }
 
+        /// <summary>
+        /// Creates a slider callback that updates the selected hardmode generation weight.
+        /// </summary>
+        /// <param name="biome">The hardmode biome whose generation weight is updated.</param>
         private static Action<int> SetHardModeChance(string biome)
         {
             return (x) =>
@@ -134,6 +146,10 @@ namespace MultiWorld.Common.UI.States
             };
         }
 
+        /// <summary>
+        /// Creates a slider callback that updates the selected structure generation weight.
+        /// </summary>
+        /// <param name="structure">The structure whose generation weight is updated.</param>
         private static Action<int> SetStructureChance(string structure)
         {
             return (x) =>
@@ -144,8 +160,13 @@ namespace MultiWorld.Common.UI.States
         }
 
 
+        /// <summary>
+        /// Shows the controls associated with the currently selected generation mode.
+        /// </summary>
+        /// <param name="parent">The UI container whose mode-specific children are updated.</param>
         private void Addchildren(UIElement parent)
         {
+            // Show only the options relevant to the currently selected generation mode.
             WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
             parent.RemoveChild(multiworldRadius);
             parent.RemoveChild(waitUpdate);
@@ -167,12 +188,21 @@ namespace MultiWorld.Common.UI.States
             parent.Recalculate();
         }
 
+        /// <summary>
+        /// Stores the radius value selected in the world-creation UI.
+        /// </summary>
+        /// <param name="number">The selected MultiWorld radius.</param>
         private static void InputUpdateNumber(int number)
         {
             WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
             worldManageSystem.WorldRadius = number;
         }
 
+        /// <summary>
+        /// Cycles the selected generation mode and refreshes the page controls.
+        /// </summary>
+        /// <param name="evt">The mouse event that triggered the click.</param>
+        /// <param name="listeningElement">The generation-mode button that received the click.</param>
         private void Worldtypebutton_OnClick(UIMouseEvent evt, UIElement listeningElement)
         {
             WorldManageSystem worldManageSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -189,6 +219,11 @@ namespace MultiWorld.Common.UI.States
             Addchildren(button.Parent);
         }
 
+        /// <summary>
+        /// Clears slider interaction state and returns to the previous menu page.
+        /// </summary>
+        /// <param name="evt">The mouse event that triggered the click.</param>
+        /// <param name="listeningElement">The back button that received the click.</param>
         private void Backbutton_OnClick(UIMouseEvent evt, UIElement listeningElement)
         {
             ModContent.GetInstance<UIManageSystem>().dragging = null;
@@ -196,6 +231,9 @@ namespace MultiWorld.Common.UI.States
             Main.MenuUI.GoBack();
         }
 
+        /// <summary>
+        /// Clears slider interaction state when this UI state is deactivated.
+        /// </summary>
         public override void OnDeactivate()
         {
             ModContent.GetInstance<UIManageSystem>().dragging = null;

@@ -66,6 +66,13 @@ namespace MultiWorld.Common.UI.Elements
 
         private const int BarPixels = 167;
 
+        /// <summary>
+        /// Creates a slider bounded by a minimum, maximum, and discrete increment.
+        /// </summary>
+        /// <param name="min">The minimum selectable value.</param>
+        /// <param name="max">The maximum selectable value.</param>
+        /// <param name="increment">The step between selectable values.</param>
+        /// <param name="start">The initial slider value.</param>
         public UINumberSlider(int min, int max, int increment, int start)
         {
             Min = min;
@@ -80,6 +87,14 @@ namespace MultiWorld.Common.UI.Elements
             IgnoresMouseInteraction = false;
         }
 
+        /// <summary>
+        /// Draws the slider track, optional ticks, highlight, and current-value marker.
+        /// </summary>
+        /// <param name="sb">The sprite batch used to draw the slider.</param>
+        /// <param name="scale">The scale applied to the slider graphics.</param>
+        /// <param name="perc">The marker position as a proportion of the slider range.</param>
+        /// <param name="Position">The screen position where the slider is drawn.</param>
+        /// <param name="colorMethod">The color gradient used for the slider track, if specified.</param>
         public void DrawValueBar(SpriteBatch sb, float scale, float perc, Vector2 Position, Utils.ColorLerpMethod colorMethod = null)
         {
             perc = Utils.Clamp(perc, -0.05f, 1.05f);
@@ -127,6 +142,10 @@ namespace MultiWorld.Common.UI.Elements
         }
 
 
+        /// <summary>
+        /// Tracks pointer dragging and updates the slider value while it is held.
+        /// </summary>
+        /// <param name="gameTime">The elapsed time information for this UI update.</param>
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
@@ -161,6 +180,10 @@ namespace MultiWorld.Common.UI.Elements
             }
         }
 
+        /// <summary>
+        /// Draws the slider using its current proportion and color settings.
+        /// </summary>
+        /// <param name="spriteBatch">The sprite batch used to draw the slider.</param>
         public override void Draw(SpriteBatch spriteBatch)
         {
             base.Draw(spriteBatch);

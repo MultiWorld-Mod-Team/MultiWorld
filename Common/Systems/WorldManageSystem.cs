@@ -81,6 +81,9 @@ namespace MultiWorld.Common.Systems
             { "Shimmer", 1 }
         };
 
+        /// <summary>
+        /// Restores the default weights used when generating biomes, hardmode regions, and structures.
+        /// </summary>
         public void resetChance()
         {
              BiomesChance = new(){
@@ -105,6 +108,9 @@ namespace MultiWorld.Common.Systems
             };
         }
 
+        /// <summary>
+        /// Captures mod lookup metadata and installs custom world-generation pass handlers.
+        /// </summary>
         public override void Load()
         {
             modsByNameInfo = typeof(ModLoader).GetField("modsByName", BindingFlags.NonPublic | BindingFlags.Static);
@@ -114,6 +120,9 @@ namespace MultiWorld.Common.Systems
             WorldGen.ModifyPass((PassLegacy)WorldGen.VanillaGenPasses["Grass Wall"], OneBiome.ModifyGrassWall);
         }
 
+        /// <summary>
+        /// Disposes installed mod and biome hooks and clears the associated mod list.
+        /// </summary>
         public override void Unload()
         {
             ModHookList.Clear();
@@ -123,6 +132,9 @@ namespace MultiWorld.Common.Systems
             BiomesHook.Clear();
         }
 
+        /// <summary>
+        /// Hooks mod world-generation and biome callbacks and writes the discovered mod list to settings.
+        /// </summary>
         public override void PostSetupContent()
         {
             var SystemsByModinfo = typeof(SystemLoader).GetField("SystemsByMod", BindingFlags.NonPublic | BindingFlags.Static);
@@ -156,6 +168,12 @@ namespace MultiWorld.Common.Systems
             File.WriteAllText(Path.Combine(MultiWorld.WorldSetting, "ModList.json"), JsonConvert.SerializeObject(ModHookList, Formatting.Indented));
         }
 
+        /// <summary>
+        /// Restricts biome activation to mods loaded for the current RandomMod world.
+        /// </summary>
+        /// <param name="orig">The original biome-activation check.</param>
+        /// <param name="biome">The biome whose active state is being checked.</param>
+        /// <param name="player">The player being checked for biome presence.</param>
         private bool OnIsBiomeActive(IsBiomeActive_orig orig, ModBiome biome, Player player)
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -185,6 +203,12 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Filters hardmode generation callbacks according to the active RandomMod configuration.
+        /// </summary>
+        /// <param name="orig">The original hardmode-task callback.</param>
+        /// <param name="system">The mod system contributing the generation callback.</param>
+        /// <param name="tasks">The hardmode generation passes to process.</param>
         private void OnModifyHardmodeTasks(ModifyHardmodeTasks_orig orig, ModSystem system, List<GenPass> tasks)
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -228,6 +252,13 @@ namespace MultiWorld.Common.Systems
         }
 
 
+        /// <summary>
+        /// Filters mod world-generation callbacks according to the current RandomMod selection and settings.
+        /// </summary>
+        /// <param name="orig">The original world-generation-task callback.</param>
+        /// <param name="system">The mod system contributing the generation callback.</param>
+        /// <param name="tasks">The world-generation passes to process.</param>
+        /// <param name="totalWeight">The aggregate generation weight, updated by the callback.</param>
         private void OnModifyWorldGenTasks(ModifyWorldGenTasks_orig orig, ModSystem system, List<GenPass> tasks, ref double totalWeight)
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -304,6 +335,9 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Determines whether an object type overrides the specified base method.
+        /// </summary>
         public static bool HasOverride<T>(T obj, MethodInfo method)
         {
             var actualMethod = obj.GetType().GetMethod(
@@ -319,6 +353,10 @@ namespace MultiWorld.Common.Systems
                    actualMethod.GetBaseDefinition().DeclaringType != actualMethod.DeclaringType;
         }
 
+        /// <summary>
+        /// Restores per-map biome or loaded-mod selections from the world tag.
+        /// </summary>
+        /// <param name="tag">The saved world data containing per-map selections.</param>
         public override void LoadWorldData(TagCompound tag)
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -328,6 +366,10 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Saves per-map biome or loaded-mod selections to the world tag.
+        /// </summary>
+        /// <param name="tag">The world data tag to store per-map selections in.</param>
         public override void SaveWorldData(TagCompound tag)
         {
             Console.WriteLine(Main.ActiveWorldFileData.Path);
@@ -342,6 +384,9 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Clears pending player transition flags before the game saves and exits a world.
+        /// </summary>
         public override void PreSaveAndQuit()
         {
             WorldPlayer player = Main.LocalPlayer.GetModPlayer<WorldPlayer>();
@@ -351,6 +396,9 @@ namespace MultiWorld.Common.Systems
             player.do_phone = false;
         }
 
+        /// <summary>
+        /// Saves shared progression and runtime state to the MultiWorld metadata file.
+        /// </summary>
         public void MultiWorldSave()
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -359,6 +407,7 @@ namespace MultiWorld.Common.Systems
                 var _killCountsByNpcId = typeof(NPCKillsTracker).GetField("_killCountsByNpcId", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(Main.BestiaryTracker.Kills) as Dictionary<string, int>;
                 var _wasSeenNearPlayerByNetId = typeof(NPCWasNearPlayerTracker).GetField("_wasSeenNearPlayerByNetId", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(Main.BestiaryTracker.Sights) as List<int>;
                 var _chattedWithPlayer = typeof(NPCWasChatWithTracker).GetField("_chattedWithPlayer", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(Main.BestiaryTracker.Chats) as HashSet<string>;
+                // Capture shared progression and world-update state before this map is unloaded.
                 var data =  MultiWorldFileData.LoadMeta(Path.Combine(Path.GetDirectoryName(Main.ActiveWorldFileData.Path), "meta.world"));
                 data.NPC_downedBoss1 = NPC.downedBoss1;
                 data.NPC_downedBoss2 = NPC.downedBoss2;
@@ -526,16 +575,23 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Defers shared-state restoration until the newly loaded world begins updating.
+        /// </summary>
         public override void OnWorldLoad()
         {
             load = true;
         }
 
+        /// <summary>
+        /// Restores shared progression and world state from metadata when entering another map.
+        /// </summary>
         public void MultiWorldLoad()
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
             {
                 var data = MultiWorldFileData.LoadMeta(Path.Combine(Path.GetDirectoryName(Main.ActiveWorldFileData.Path), "meta.world"));
+                // The source map already has this shared state; only apply it when entering a different map.
                 if (data.SaveFrom != Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path) && data.SaveFrom != string.Empty)
                 {
                     OnMultiWorldLoad?.Invoke(data);
@@ -707,6 +763,9 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Loads shared state and replays queued progression updates after a MultiWorld map is active.
+        /// </summary>
         public override void PostUpdateWorld()
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))
@@ -716,6 +775,7 @@ namespace MultiWorld.Common.Systems
                     MultiWorldLoad();
                     load = false;
                 }
+                // Replay progression-triggered world changes after the destination map has loaded.
                 if (WorldUpdateEvent.Count > 0)
                 {
                     if (WorldUpdateEvent.ContainsKey(1))
@@ -743,6 +803,11 @@ namespace MultiWorld.Common.Systems
 
 
 
+        /// <summary>
+        /// Replaces world-generation passes when the current MultiWorld uses Special mode.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to modify.</param>
+        /// <param name="totalWeight">The aggregate generation weight to update.</param>
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
         {
             var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
@@ -754,6 +819,10 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Replaces hardmode generation passes when the current MultiWorld uses Special mode.
+        /// </summary>
+        /// <param name="tasks">The hardmode generation passes to modify.</param>
         public override void ModifyHardmodeTasks(List<GenPass> tasks)
         {
             var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
@@ -764,6 +833,9 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Saves and exits the current map, then loads or generates the requested adjacent map.
+        /// </summary>
         public void ChangeWorld()
         {
             if (Main.netMode == NetmodeID.SinglePlayer)
@@ -773,6 +845,7 @@ namespace MultiWorld.Common.Systems
                 var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
                 var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
                 var config = ModContent.GetInstance<Beta>();
+                // A bounded world ring wraps from either edge to the opposite edge.
                 if (genMode != GenMode.Special)
                 {
                     Radius = data.WorldRadius;
@@ -797,11 +870,15 @@ namespace MultiWorld.Common.Systems
                 {
                     do_worldGen = true;
                 }
+                // Persist the current map and shared state before SaveAndQuit switches to the destination.
                 MultiWorldSave();
                 WorldGen.SaveAndQuit(GenWolrd);
             }
         }
 
+        /// <summary>
+        /// Generates the requested map if it does not exist, or loads it otherwise.
+        /// </summary>
         public void GenWolrd()
         {
             var basePath = Main.ActiveWorldFileData.Path[..^(CurrentWorldIndex.ToString().Length + 4)];
@@ -811,6 +888,7 @@ namespace MultiWorld.Common.Systems
                 var directory = Path.GetDirectoryName(Main.ActiveWorldFileData.Path);
                 var data = MultiWorldFileData.LoadMeta(Path.Combine(directory, "meta.world"));
                 data = ProcessSeed(out var processedSeed, data);
+                // Derive a distinct seed for each map while keeping the selected world options.
                 processedSeed = (processedSeed + nextWorld).Trim();
                 switch (data.optionSize)
                 {
@@ -871,6 +949,11 @@ namespace MultiWorld.Common.Systems
             }
         }
 
+        /// <summary>
+        /// Extracts world options encoded in a special seed and returns the actual seed string.
+        /// </summary>
+        /// <param name="processedSeed">Receives the seed string after encoded options are removed.</param>
+        /// <param name="data">The world metadata whose options may be updated from the seed.</param>
         private static MetaData ProcessSeed(out string processedSeed, MetaData data)
         {
             processedSeed = data.optionSeed;
@@ -931,6 +1014,13 @@ namespace MultiWorld.Common.Systems
             return data;
         }
 
+        /// <summary>
+        /// Creates world file metadata for a generated map using the current world settings.
+        /// </summary>
+        /// <param name="name">The name assigned to the generated world.</param>
+        /// <param name="path">The file path for the generated map.</param>
+        /// <param name="cloudSave">Whether the world is stored in cloud storage.</param>
+        /// <param name="GameMode">The selected Terraria game mode.</param>
         private static WorldFileData CreateMetadata(string name, string path, bool cloudSave, int GameMode)
         {
             WorldFileData worldFileData = new(path, cloudSave);
@@ -955,6 +1045,9 @@ namespace MultiWorld.Common.Systems
             return worldFileData;
         }
 
+        /// <summary>
+        /// Applies Terraria's altar-smashing world-generation effects while respecting game-state guards.
+        /// </summary>
         public static void SmashAltar()
         {
             if (Main.netMode == NetmodeID.MultiplayerClient || !Main.hardMode || WorldGen.noTileActions || WorldGen.gen)

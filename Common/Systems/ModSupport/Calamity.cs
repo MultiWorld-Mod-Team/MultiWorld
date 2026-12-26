@@ -23,6 +23,9 @@ namespace MultiWorld.Common.Systems.ModSupport
         public Dictionary<int, dynamic> WorldUpdateEvent = [];
         public int mode = 0;
 
+        /// <summary>
+        /// Connects Calamity progression handlers to the MultiWorld metadata lifecycle.
+        /// </summary>
         public override void PostSetupContent()
         {
             var MultiSystem = ModContent.GetInstance<WorldManageSystem>();
@@ -30,12 +33,20 @@ namespace MultiWorld.Common.Systems.ModSupport
             MultiSystem.OnMultiWorldSave += MultiWorldSave;
         }
 
+        /// <summary>
+        /// Unregisters Calamity progression handlers when the mod system unloads.
+        /// </summary>
         public override void Unload()
         {
             var MultiSystem = ModContent.GetInstance<WorldManageSystem>();
             MultiSystem.OnMultiWorldLoad -= MultiWorldLoad;
             MultiSystem.OnMultiWorldSave -= MultiWorldSave;
         }
+
+        /// <summary>
+        /// Restores Calamity difficulty and progression, queuing any required world updates.
+        /// </summary>
+        /// <param name="data">The shared metadata containing Calamity difficulty and progression.</param>
         public void MultiWorldLoad(MetaData data)
         {
             if (data.GetExtensionData<int>("CalamityDifficulty") != mode)
@@ -161,6 +172,11 @@ namespace MultiWorld.Common.Systems.ModSupport
                 }
             }
         }
+
+        /// <summary>
+        /// Stores Calamity difficulty and boss progression in shared MultiWorld metadata.
+        /// </summary>
+        /// <param name="data">The shared metadata to update with Calamity state.</param>
         public MetaData MultiWorldSave(MetaData data)
         {
             var m = 0;
@@ -224,6 +240,10 @@ namespace MultiWorld.Common.Systems.ModSupport
             return data;
         }
 
+        /// <summary>
+        /// Changes Calamity difficulty and updates its enabled difficulty tiers.
+        /// </summary>
+        /// <param name="mode">The difficulty mode to activate.</param>
         public static void SwitchToDifficulty(DifficultyMode mode)
         {
             if (mode == DifficultyModeSystem.GetCurrentDifficulty)
@@ -260,6 +280,9 @@ namespace MultiWorld.Common.Systems.ModSupport
             mode.Enabled = true;
         }
 
+        /// <summary>
+        /// Applies deferred Calamity difficulty and progression events after a map loads.
+        /// </summary>
         public override void PostUpdateWorld()
         {
             if (MultiWorldFileData.IsMultiWorld(Main.ActiveWorldFileData.Path))

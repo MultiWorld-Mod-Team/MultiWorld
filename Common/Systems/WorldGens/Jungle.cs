@@ -33,6 +33,11 @@ namespace MultiWorld.Common.Systems.WorldGens
                 "Jungle"
         ];
 
+        /// <summary>
+        /// Replaces incompatible passes with jungle generation and applies the configured temple chance.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to replace or preserve.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> Gens(List<GenPass> tasks, ref double totalWeight)
         {
             OneBiome.Shimmer = false;
@@ -73,9 +78,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Generation pass that creates jungle terrain and its associated features.
+        /// </summary>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class JunglePass(double loadWeight) : GenPass("Jungle", loadWeight)
         {
-
+            /// <summary>
+            /// Builds the jungle biome, including mud, gems, tunnels, and finishing terrain details.
+            /// </summary>
+            /// <param name="progress">The progress state updated during jungle generation.</param>
+            /// <param name="configuration">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
             {
                 progress.Message = Lang.gen[11].Value;
@@ -126,6 +139,13 @@ namespace MultiWorld.Common.Systems.WorldGens
                 this.GenerateFinishingTouches(progress, oldX, oldY);
             }
 
+            /// <summary>
+            /// Distributes gem deposits around a jungle generation point.
+            /// </summary>
+            /// <param name="x">The horizontal center of the gem distribution.</param>
+            /// <param name="y">The vertical center of the gem distribution.</param>
+            /// <param name="baseGem">The first tile ID in the gem range.</param>
+            /// <param name="gemVariants">The number of gem tile variants to choose from.</param>
             private void PlaceGemsAt(int x, int y, ushort baseGem, int gemVariants)
             {
                 int i = 0;
@@ -136,6 +156,12 @@ namespace MultiWorld.Common.Systems.WorldGens
                 }
             }
 
+            /// <summary>
+            /// Creates a first-pass mud mass at the specified jungle coordinates.
+            /// </summary>
+            /// <param name="x">The horizontal center of the mud mass.</param>
+            /// <param name="y">The vertical center of the mud mass.</param>
+            /// <param name="xSpeedScale">The scale applied to horizontal generation movement.</param>
             private void PlaceFirstPassMud(int x, int y, int xSpeedScale)
             {
                 GenVars.mudWall = true;
@@ -143,11 +169,21 @@ namespace MultiWorld.Common.Systems.WorldGens
                 GenVars.mudWall = false;
             }
 
+            /// <summary>
+            /// Creates the initial underground starting point for jungle generation.
+            /// </summary>
             private Point CreateStartPoint()
             {
                 return new Point(0, (int)((double)Main.maxTilesY + Main.rockLayer) / 2);
             }
 
+            /// <summary>
+            /// Moves a jungle generation point randomly within scaled and world-bounded ranges.
+            /// </summary>
+            /// <param name="x">The horizontal coordinate to offset and clamp.</param>
+            /// <param name="y">The vertical coordinate to offset and clamp.</param>
+            /// <param name="xRange">The maximum horizontal movement range before scaling.</param>
+            /// <param name="yRange">The maximum vertical movement range before scaling.</param>
             private void ApplyRandomMovement(ref int x, ref int y, int xRange, int yRange)
             {
                 x += GenBase._random.Next((int)((double)(-(double)xRange) * this._worldScale), 1 + (int)((double)xRange * this._worldScale));
@@ -156,6 +192,11 @@ namespace MultiWorld.Common.Systems.WorldGens
                 y = Utils.Clamp<int>(y, (int)Main.rockLayer, Main.maxTilesY);
             }
 
+            /// <summary>
+            /// Carves a winding tunnel from the jungle toward the surface.
+            /// </summary>
+            /// <param name="i">The starting horizontal tile coordinate.</param>
+            /// <param name="j">The starting vertical tile coordinate.</param>
             private void GenerateTunnelToSurface(int i, int j)
             {
                 double num = (double)GenBase._random.Next(5, 11);
@@ -257,6 +298,9 @@ namespace MultiWorld.Common.Systems.WorldGens
                 }
             }
 
+            /// <summary>
+            /// Creates openings through jungle mud walls using Terraria's mud-wall generation routine.
+            /// </summary>
             private void GenerateHolesInMudWalls()
             {
                 for (int i = 0; i < Main.maxTilesX / 4; i++)
@@ -272,6 +316,12 @@ namespace MultiWorld.Common.Systems.WorldGens
                 }
             }
 
+            /// <summary>
+            /// Adds secondary mud, ore, and gem details around the generated jungle.
+            /// </summary>
+            /// <param name="progress">The progress state updated during finishing work.</param>
+            /// <param name="oldX">The previous horizontal jungle generation coordinate.</param>
+            /// <param name="oldY">The previous vertical jungle generation coordinate.</param>
             private void GenerateFinishingTouches(GenerationProgress progress, int oldX, int oldY)
             {
                 int num = oldX;

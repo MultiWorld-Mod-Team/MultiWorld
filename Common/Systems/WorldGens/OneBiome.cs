@@ -27,8 +27,24 @@ namespace MultiWorld.Common.Systems.WorldGens
         public static bool HaveDungeonGen = false;
         public static bool HaveTempleGen = false;
         public static bool HaveShimmerGen = false;
+        /// <summary>
+        /// Delegate for selecting and modifying a map's world-generation passes.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to modify.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public delegate List<GenPass> GenFunc(List<GenPass> tasks, ref double totalWeight);
+
+        /// <summary>
+        /// Delegate for selecting and modifying a map's hardmode generation passes.
+        /// </summary>
+        /// <param name="tasks">The hardmode generation passes to modify.</param>
         public delegate List<GenPass> HardmodeFunc(List<GenPass> tasks);
+
+        /// <summary>
+        /// Delegate for adjusting generation weights before a biome or hardmode selection.
+        /// </summary>
+        /// <param name="BiomesChance">The generation options and their current weights.</param>
+        /// <param name="HardMode">Whether the weights are for hardmode generation.</param>
         public delegate Dictionary<string, int> OnRandomGenHandler(Dictionary<string, int> BiomesChance, bool HardMode = false);
         public static event OnRandomGenHandler OnRandomGen;
         public static Dictionary<string, GenFunc> WorldBiomes = new()
@@ -46,6 +62,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             { "Evil", EvilHardMode.Gens},
             { "NoneGen", NoneGaneHardmode.Gens},
         };
+
+        /// <summary>
+        /// Resets per-generation flags using the structures already generated in earlier maps.
+        /// </summary>
         public static void Reset()
         {
             Shimmer = true;
@@ -55,8 +75,13 @@ namespace MultiWorld.Common.Systems.WorldGens
             HaveShimmerGen = HaveShimmer;
         }
 
+        /// <summary>
+        /// Chooses an entry from the supplied generation weights.
+        /// </summary>
+        /// <param name="BiomesChance">The candidate generation options and their weights.</param>
         public static string RandomGen(Dictionary<string, int> BiomesChance)
         {
+            // Zero-weight entries are excluded so configured weights control each biome's selection chance.
             Dictionary<string, int> Chance = [];
             foreach (var key in BiomesChance.Keys)
             {
@@ -78,11 +103,17 @@ namespace MultiWorld.Common.Systems.WorldGens
             throw new InvalidOperationException("Random roll failed");
         }
 
+        /// <summary>
+        /// Selects and installs the generation passes for the center or a randomly assigned side-map biome.
+        /// </summary>
+        /// <param name="tasks">The world-generation passes to modify.</param>
+        /// <param name="totalWeight">The aggregate generation weight supplied by Terraria.</param>
         public static List<GenPass> GenWorld(List<GenPass> tasks, ref double totalWeight)
         {
             var index = Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path);
             if (index == "0")
             {
+                // Keep the center map as the shared Forest hub; side maps receive their own biome.
                 Forest.Gens(tasks, ref totalWeight);
             }
             else
@@ -108,6 +139,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Selects hardmode generation passes based on the map biome and configured weights.
+        /// </summary>
+        /// <param name="tasks">The hardmode generation passes to modify.</param>
         public static List<GenPass> GenHardMode(List<GenPass> tasks)
         {
             var index = Path.GetFileNameWithoutExtension(Main.ActiveWorldFileData.Path);
@@ -139,8 +174,18 @@ namespace MultiWorld.Common.Systems.WorldGens
             return tasks;
         }
 
+        /// <summary>
+        /// Generation pass that places cave, underworld, and optional desert chests.
+        /// </summary>
+        /// <param name="Desert">Whether additional desert chests should be placed.</param>
+        /// <param name="loadWeight">The generation weight assigned to this pass.</param>
         public class BuriedChestPass(bool Desert, double loadWeight) : GenPass("Buried Chests", loadWeight)
         {
+            /// <summary>
+            /// Places the configured cave, underworld, and optional desert chests for this map.
+            /// </summary>
+            /// <param name="progress">The progress state updated during chest placement.</param>
+            /// <param name="passConfig">The configuration supplied for this generation pass.</param>
             protected override void ApplyPass(GenerationProgress progress, GameConfiguration passConfig)
             {
                 progress.Message = Lang.gen[30].Value;
@@ -240,6 +285,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Patches grass spreading to use the evil-type tile selected for the current biome.
+        /// </summary>
+        /// <param name="il">The IL context containing the grass-spreading method.</param>
         public static void ModifySpreadingGrass(ILContext il)
         {
             try
@@ -296,6 +345,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Patches final world cleanup to skip shimmer cleanup when the current map does not use shimmer.
+        /// </summary>
+        /// <param name="il">The IL context containing the final-cleanup method.</param>
         public static void ModifyFinalCleanup(ILContext il)
         {
             try
@@ -320,6 +373,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Patches wall-variety generation to keep shimmer placement outside its safety radius.
+        /// </summary>
+        /// <param name="il">The IL context containing the wall-variety method.</param>
         public static void ModifyWallVariety(ILContext il)
         {
             try
@@ -350,6 +407,10 @@ namespace MultiWorld.Common.Systems.WorldGens
             }
         }
 
+        /// <summary>
+        /// Patches grass-wall generation to preserve the wall types appropriate for the selected biome.
+        /// </summary>
+        /// <param name="il">The IL context containing the grass-wall method.</param>
         public static void ModifyGrassWall(ILContext il)
         {
             try

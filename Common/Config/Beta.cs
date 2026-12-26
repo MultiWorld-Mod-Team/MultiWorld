@@ -25,6 +25,10 @@ namespace MultiWorld.Common.Config
     }
     public class OpenWorldSettingProcess : FloatElement
     {
+        /// <summary>
+        /// Opens the MultiWorld settings folder from the configuration interface.
+        /// </summary>
+        /// <param name="spriteBatch">The sprite batch used to draw the configuration control.</param>
         public override void Draw(SpriteBatch spriteBatch)
         {
             ProcessStartInfo startInfo = new()
